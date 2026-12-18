@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { loadMagpieConfig } from "./config.ts";
 import { DEFAULT_OPTIONS, findModels, loadModels, probeMany, validateOptions, type MatchMode, type ProbeResult } from "./core.ts";
-import { createWebServer } from "./web.ts";
 
 function option(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
@@ -44,6 +43,7 @@ async function main(): Promise<void> {
     const port = Number(option(args, "--port") ?? "4321");
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("端口必须是 1–65535 的整数");
     if (args.length) throw new Error("存在未知参数");
+    const { createWebServer } = await import("./web.ts");
     const config = await loadMagpieConfig(configPath);
     const server = createWebServer(config, await loadModels(config));
     server.on("error", () => { console.error("Web 启动失败；请检查端口是否已被占用"); process.exitCode = 1; });

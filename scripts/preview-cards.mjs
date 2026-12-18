@@ -10,7 +10,7 @@ const fonts = [
 ];
 let faces = "";
 for (const [family, weight, file] of fonts) {
-  const bytes = await readFile(new URL("web/node_modules/" + file, root));
+  const bytes = await readFile(new URL("node_modules/" + file, root));
   faces += '@font-face{font-family:"' + family + '";font-style:normal;font-weight:' + weight + ';font-display:swap;src:url(data:font/woff2;base64,' + bytes.toString("base64") + ') format("woff2")}';
 }
 const paths = {

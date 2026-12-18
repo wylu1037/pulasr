@@ -8,9 +8,37 @@
   "scripts": {
     "start": "node src/cli.ts",
     "web": "node src/cli.ts web",
+    "dev": "vite",
     "test": "node --test tests/*.test.ts",
-    "check:web": "pnpm --dir web run check",
-    "build:web": "pnpm --dir web run build",
-    "coverage:scriptc": "pnpm --config.ignore-scripts=true dlx scriptc@0.6.0 coverage src/cli.ts"
+    "check": "tsc --noEmit",
+    "check:web": "pnpm run check",
+    "build": "vite build",
+    "build:web": "pnpm run build"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@hono/node-server": "^2.1.13",
+    "@tabler/icons-react": "^3.59.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "hono": "^4.13.27",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
   }
 }

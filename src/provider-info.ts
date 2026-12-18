@@ -3,9 +3,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { isRecord, type MagpieConfig } from "./config.ts";
 import type { Fetcher } from "./core.ts";
+import type { Platform, ProviderInfo } from "./contracts.ts";
 
-export type Platform = "new-api" | "sub2api";
-export type ProviderInfo = { id: string; name: string; website?: string; platform?: Platform; enabled: boolean };
+export type { Platform, ProviderInfo } from "./contracts.ts";
 
 function origin(value: unknown): string | undefined {
   if (typeof value !== "string") return;

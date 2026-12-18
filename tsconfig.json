@@ -9,7 +9,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./web/src/*"] }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "web/src", "tests", "vite.config.ts"]
 }

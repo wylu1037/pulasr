@@ -1,27 +1,15 @@
 import { isRecord, type MagpieConfig } from "./config.ts";
 import { probeRequest } from "./probe-request.ts";
+import { DEFAULT_OPTIONS, matchModeSchema, probeOptionsSchema, type Model, type MatchMode, type ProbeOptions, type ProbeResult } from "./contracts.ts";
 
-export type Model = { id: string; name: string; owner: string; provider: string };
-export type MatchMode = "strict" | "normalized" | "contains" | "normalized-contains";
+export { DEFAULT_OPTIONS } from "./contracts.ts";
+export type { Model, MatchMode, ProbeOptions, ProbeResult } from "./contracts.ts";
 export type SearchOptions = { query?: string; mode?: MatchMode; provider?: string };
-export type ProbeOptions = { concurrency: number; timeoutMs: number };
-export type ProbeResult = {
-  modelId: string;
-  status: "ok" | "empty" | "http_error" | "invalid_response" | "timeout" | "network_error";
-  elapsedMs: number;
-  httpStatus: number;
-  detail: string;
-};
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
-export const DEFAULT_OPTIONS: ProbeOptions = { concurrency: 2, timeoutMs: 20_000 };
 
 export function validateOptions(options: ProbeOptions): void {
-  if (!Number.isInteger(options.concurrency) || options.concurrency < 1 || options.concurrency > 4) {
-    throw new Error("并发数必须是 1–4 的整数");
-  }
-  if (!Number.isInteger(options.timeoutMs) || options.timeoutMs < 100 || options.timeoutMs > 120_000) {
-    throw new Error("超时必须是 100–120000 毫秒的整数");
-  }
+  const parsed = probeOptionsSchema.safeParse(options);
+  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
 }
 
 function normalize(value: string): string {
@@ -31,7 +19,7 @@ function normalize(value: string): string {
 export function findModels(models: Model[], options: SearchOptions = {}): Model[] {
   const query = (options.query ?? "").trim().toLowerCase();
   const mode = options.mode ?? "strict";
-  if (!["strict", "normalized", "contains", "normalized-contains"].includes(mode)) throw new Error("匹配模式无效");
+  if (!matchModeSchema.safeParse(mode).success) throw new Error("匹配模式无效");
   const normalized = mode === "normalized" || mode === "normalized-contains";
   const contains = mode === "contains" || mode === "normalized-contains";
   const needle = normalized ? normalize(query) : query;
