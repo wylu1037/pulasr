@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createApp } from "../src/app.ts";
 import type { Fetcher } from "../src/core.ts";
-const success = () => Response.json({ choices: [{ message: { content: "OK" } }] });
+import { completion as success } from "./fixtures/pi-streams.ts";
 
 const config = { baseUrl: "http://mock/v1", headers: { authorization: "Bearer offline-secret" } };
 const models = [

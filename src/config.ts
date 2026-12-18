@@ -1,8 +1,44 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { z } from "zod";
+import type { Model as PiModel } from "@earendil-works/pi-ai";
 
-export type MagpieConfig = { baseUrl: string; headers: Record<string, string> };
+const apiSchema = z.enum(["openai-completions", "openai-responses", "anthropic-messages"]);
+const objectSchema = z.record(z.string(), z.unknown());
+const headersSchema = z.record(z.string(), z.string());
+const levels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+const endpointSchema = z.string().refine((value) => {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash;
+  } catch { return false; }
+});
+const modelOptionsSchema = z.object({
+  name: z.string().optional(),
+  reasoning: z.boolean().optional(),
+  contextWindow: z.number().positive().optional(),
+  maxTokens: z.number().int().positive().optional(),
+  input: z.array(z.enum(["text", "image"])).optional(),
+  cost: z.object({ input: z.number(), output: z.number(), cacheRead: z.number(), cacheWrite: z.number() }).partial().optional(),
+  thinkingLevelMap: z.record(z.string(), z.string().nullable()).optional(),
+  headers: headersSchema.optional(),
+  compat: objectSchema.optional(),
+  samplingParams: objectSchema.optional(),
+  samplingParamsByThinkingLevel: z.record(z.string(), objectSchema).optional(),
+});
+const providerSchema = z.object({
+  baseUrl: endpointSchema,
+  api: apiSchema.default("openai-completions"),
+  apiKey: z.string().optional(),
+  authHeader: z.boolean().optional(),
+  headers: headersSchema.optional(),
+  compat: objectSchema.optional(),
+  models: z.array(modelOptionsSchema.extend({ id: z.string().min(1), api: apiSchema.optional(), baseUrl: endpointSchema.optional() })).optional(),
+  modelOverrides: z.record(z.string(), modelOptionsSchema).optional(),
+});
+export type ProbeApi = z.infer<typeof apiSchema>;
+export type MagpieConfig = { baseUrl: string; headers: Record<string, string>; provider?: z.infer<typeof providerSchema> };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -24,26 +60,64 @@ export function parseMagpieConfig(document: unknown): MagpieConfig {
   if (!isRecord(document) || !isRecord(document.providers) || !isRecord(document.providers.magpie)) {
     throw new Error("Pi 配置中没有找到 magpie provider");
   }
-  const provider = document.providers.magpie;
-  if (provider.api && provider.api !== "openai-completions") {
-    throw new Error("当前探测支持 Pi 的 openai-completions 接口，请核对 magpie provider 的 api");
-  }
-  if (typeof provider.baseUrl !== "string") throw new Error("magpie provider 缺少 baseUrl");
-  let url: URL;
-  try { url = new URL(provider.baseUrl); }
-  catch { throw new Error("magpie baseUrl 格式无效"); }
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("magpie baseUrl 应为不含凭据、查询参数和片段的 HTTP(S) 地址");
-  }
+  const parsed = providerSchema.safeParse(document.providers.magpie);
+  if (!parsed.success) throw new Error("magpie provider 配置无效；请检查地址、模型字段及 API（支持 OpenAI Completions、Responses 和 Anthropic Messages）");
+  const provider = parsed.data;
+  if (provider.apiKey !== undefined) provider.apiKey = resolveValue(provider.apiKey);
+  if (provider.authHeader && !provider.apiKey) throw new Error("Pi authHeader 需要有效 apiKey");
   const headers: Record<string, string> = {};
-  if (typeof provider.apiKey === "string" && provider.apiKey && provider.authHeader !== false) {
-    headers.authorization = "Bearer " + resolveValue(provider.apiKey);
+  if (provider.apiKey && provider.authHeader !== false) {
+    headers.authorization = "Bearer " + provider.apiKey;
   }
-  if (isRecord(provider.headers)) {
-    for (const name of Object.keys(provider.headers)) headers[name.toLowerCase()] = resolveValue(provider.headers[name]);
-  }
+  Object.assign(headers, resolveHeaders(provider.headers));
   headers["content-type"] = "application/json";
-  return { baseUrl: provider.baseUrl.replace(/\/+$/, ""), headers };
+  return { baseUrl: provider.baseUrl.replace(/\/+$/, ""), headers, provider };
+}
+
+function resolveHeaders(headers?: Record<string, string>) {
+  return Object.fromEntries(Object.entries(headers ?? {}).map(([name, value]) => [name.toLowerCase(), resolveValue(value)]));
+}
+
+// Match Pi 1.10's field-wise merge, including its nested compatibility maps.
+function mergeCompat(...layers: (Record<string, unknown> | undefined)[]) {
+  const merged: Record<string, unknown> = {};
+  for (const layer of layers) {
+    for (const [key, value] of Object.entries(layer ?? {})) {
+      merged[key] = ["openRouterRouting", "vercelGatewayRouting", "chatTemplateKwargs", "chatTemplateArgs"].includes(key) && isRecord(value)
+        ? { ...(isRecord(merged[key]) ? merged[key] : {}), ...value } : value;
+    }
+  }
+  return merged;
+}
+
+export function resolveProbeModel(config: MagpieConfig, modelId: string): PiModel<ProbeApi> {
+  const provider = config.provider;
+  const definition = provider?.models?.find((model) => model.id === modelId);
+  const override = provider?.modelOverrides?.[modelId];
+  const headers = provider ? resolveHeaders(provider.headers) : { ...config.headers };
+  if (provider?.authHeader) headers.authorization = "Bearer " + provider.apiKey;
+  // Pi's model-definition headers win over modelOverrides headers.
+  Object.assign(headers, resolveHeaders(override?.headers), resolveHeaders(definition?.headers));
+  const samplingParamsByThinkingLevel = Object.fromEntries(levels.map((level) => [level, {
+    ...definition?.samplingParamsByThinkingLevel?.[level], ...override?.samplingParamsByThinkingLevel?.[level],
+  }]));
+  return {
+    ...definition, ...override,
+    id: modelId, provider: "magpie",
+    api: definition?.api ?? provider?.api ?? "openai-completions",
+    baseUrl: definition?.baseUrl ?? config.baseUrl,
+    name: override?.name ?? definition?.name ?? modelId,
+    reasoning: override?.reasoning ?? definition?.reasoning ?? false,
+    input: override?.input ?? definition?.input ?? ["text"],
+    contextWindow: override?.contextWindow ?? definition?.contextWindow ?? 128000,
+    maxTokens: override?.maxTokens ?? definition?.maxTokens ?? 16384,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, ...definition?.cost, ...override?.cost },
+    thinkingLevelMap: { ...definition?.thinkingLevelMap, ...override?.thinkingLevelMap },
+    samplingParams: { ...definition?.samplingParams, ...override?.samplingParams },
+    samplingParamsByThinkingLevel,
+    compat: mergeCompat(provider?.compat, definition?.compat, override?.compat),
+    headers,
+  };
 }
 
 export async function loadMagpieConfig(configPath?: string): Promise<MagpieConfig> {

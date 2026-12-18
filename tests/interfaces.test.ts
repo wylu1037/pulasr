@@ -7,7 +7,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { loadModels } from "../src/core.ts";
+import { parseMagpieConfig } from "../src/config.ts";
 import { createWebServer } from "../src/web.ts";
+import { anthropicBody, completionBody, responsesBody } from "./fixtures/pi-streams.ts";
 
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -24,22 +26,29 @@ async function stop(server: Server): Promise<void> {
 
 test("CLI and Web agree on matching and probing against an offline local gateway", async () => {
   const requests: { model: string }[] = [];
+  const headers: { model: string; authorization?: string; apiKey?: string; userAgent?: string }[] = [];
   const gateway = createServer((request, response) => {
     if (request.url === "/v1/models") {
       response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify({ data: [{ id: "alpha/test-model", owned_by: "alpha" }, { id: "beta/other-model" }] }));
+      response.end(JSON.stringify({ data: [{ id: "alpha/test-model", owned_by: "alpha" }, { id: "beta/other-model" }, { id: "gamma/third-model" }] }));
       return;
     }
     let body = "";
     request.on("data", (chunk) => { body += chunk; });
     request.on("end", () => {
       requests.push(JSON.parse(body));
-      response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify({ choices: [{ message: { content: "OK" } }] }));
+      headers.push({ model: JSON.parse(body).model, authorization: request.headers.authorization, apiKey: request.headers["x-api-key"] as string | undefined, userAgent: request.headers["user-agent"] });
+      response.setHeader("content-type", "text/event-stream");
+      const path = request.url?.split("?")[0];
+      response.end(path === "/v1/responses" ? responsesBody() : path === "/anthropic/v1/messages" ? anthropicBody() : completionBody());
     });
   });
   const gatewayUrl = await listen(gateway);
-  const config = { baseUrl: gatewayUrl + "/v1", headers: { authorization: "Bearer offline-dummy" } };
+  const document = { providers: { magpie: { baseUrl: gatewayUrl + "/v1", apiKey: "offline-dummy", models: [
+    { id: "beta/other-model", api: "openai-responses" },
+    { id: "gamma/third-model", api: "anthropic-messages", baseUrl: gatewayUrl + "/anthropic" },
+  ] } } };
+  const config = parseMagpieConfig(document);
   await mkdir(join(root, "tmp"), { recursive: true });
   const directory = await mkdtemp(join(root, "tmp", "web-fixture-"));
   await mkdir(join(directory, "assets"));
@@ -48,7 +57,7 @@ test("CLI and Web agree on matching and probing against an offline local gateway
   const web = createWebServer(config, await loadModels(config), fetch, directory);
   const webUrl = await listen(web);
   const configPath = join(directory, "offline-config.json");
-  await writeFile(configPath, JSON.stringify({ providers: { magpie: { baseUrl: config.baseUrl, apiKey: "offline-dummy" } } }));
+  await writeFile(configPath, JSON.stringify(document));
   try {
     const cli = await exec(process.execPath, ["src/cli.ts", "models", "--search", "test-model", "--json", "--config", configPath], { cwd: root });
     const response = await fetch(webUrl + "/api/models?q=test-model");
@@ -57,13 +66,21 @@ test("CLI and Web agree on matching and probing against an offline local gateway
     assert.deepEqual(await (await fetch(webUrl + "/api/providers")).json(), { providers: [] });
     assert.equal(requests.length, 0, "browsing and searching must not send inference requests");
     const probe = await exec(process.execPath, ["src/cli.ts", "probe", "alpha/test-model", "--json", "--config", configPath], { cwd: root });
-    const webProbe = await fetch(webUrl + "/api/probe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modelIds: ["alpha/test-model"] }) });
-    const item = JSON.parse((await webProbe.text()).trim());
+    const webProbe = await fetch(webUrl + "/api/probe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modelIds: ["alpha/test-model", "beta/other-model", "gamma/third-model"] }) });
+    const items = (await webProbe.text()).trim().split("\n").map((line) => JSON.parse(line));
+    assert.equal(items.length, 3);
+    assert.ok(items.every((item) => item.status === "ok"));
+    const item = items.find((item) => item.modelId === "alpha/test-model");
     assert.equal(item.status, "ok");
     assert.equal(item.status, JSON.parse(probe.stdout)[0].status);
     assert.equal(item.modelId, "alpha/test-model");
-    assert.equal(requests.length, 2);
-    assert.ok(requests.every((r) => r.model === "alpha/test-model"));
+    assert.equal(requests.length, 4);
+    assert.deepEqual(requests.map((r) => r.model).sort(), ["alpha/test-model", "alpha/test-model", "beta/other-model", "gamma/third-model"]);
+    for (const sent of headers) {
+      assert.match(sent.userAgent!, /^pi\/1\.10\.0 /);
+      if (sent.model === "gamma/third-model") assert.equal(sent.apiKey, "offline-dummy");
+      else assert.equal(sent.authorization, "Bearer offline-dummy");
+    }
     const page = await fetch(webUrl);
     assert.equal(page.status, 200);
     assert.ok(page.headers.get("content-security-policy")?.includes("script-src 'self'"));
@@ -94,9 +111,9 @@ test("CLI and Web agree on matching and probing against an offline local gateway
     assert.equal(invalid.status, 400);
     const foreign = await fetch(webUrl + "/api/probe", { method: "POST", headers: { origin: "https://example.com", "content-type": "application/json" }, body: JSON.stringify({ modelIds: ["alpha/test-model"] }) });
     assert.equal(foreign.status, 403);
-    assert.equal(requests.length, 2, "invalid or foreign-origin requests must not reach the gateway");
+    assert.equal(requests.length, 4, "invalid or foreign-origin requests must not reach the gateway");
     await assert.rejects(exec(process.execPath, ["src/cli.ts", "probe", "--config", configPath], { cwd: root }));
-    assert.equal(requests.length, 2, "missing CLI model argument must not probe all implicitly");
+    assert.equal(requests.length, 4, "missing CLI model argument must not probe all implicitly");
   } finally { await stop(web); await stop(gateway); await rm(directory, { recursive: true, force: true }); }
 });
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseMagpieConfig, type MagpieConfig } from "../src/config.ts";
 import { findModels, loadModels, probeMany, probeModel, type Fetcher, type Model } from "../src/core.ts";
+import { completion as success } from "./fixtures/pi-streams.ts";
 
 const config: MagpieConfig = { baseUrl: "http://mock/v1", headers: { authorization: "Bearer test-secret" } };
 const models: Model[] = [
@@ -9,7 +10,6 @@ const models: Model[] = [
   { id: "route-b/gpt_6_astra", name: "", owner: "b", provider: "route-b" },
   { id: "route-a/deepseek/flash", name: "DeepSeek Flash", owner: "a", provider: "route-a" },
 ];
-const success = () => Response.json({ choices: [{ message: { content: "OK" } }] });
 
 test("strict search accepts full ID or model name without broad partial matches", () => {
   assert.deepEqual(findModels(models, { query: "GPT-6-ASTRA" }), [models[0]]);
@@ -69,7 +69,7 @@ test("catalog retains original IDs and separates routing prefix from upstream ow
   await assert.rejects(loadModels(config, async () => Response.json(null)), /响应格式无效/);
 });
 
-test("probe sends exactly one bounded, non-streaming request with the unchanged ID", async () => {
+test("probe sends exactly one bounded Pi streaming request with the unchanged ID", async () => {
   let calls = 0;
   const result = await probeModel(config, "vendor/nested/id", 1000, async (url, init) => {
     calls++;
@@ -77,8 +77,9 @@ test("probe sends exactly one bounded, non-streaming request with the unchanged 
     assert.equal(init.method, "POST");
     const body = JSON.parse(String(init.body));
     assert.equal(body.model, "vendor/nested/id");
-    assert.equal(body.max_tokens, 32);
-    assert.equal(body.stream, false);
+    assert.equal(body.max_completion_tokens, 32);
+    assert.equal(body.stream, true);
+    assert.match(new Headers(init.headers).get("user-agent")!, /^pi\/1\.10\.0 /);
     return success();
   });
   assert.equal(calls, 1);
@@ -89,7 +90,7 @@ test("probe sends exactly one bounded, non-streaming request with the unchanged 
 
 test("HTTP success with missing choices, empty content or invalid JSON is not called available", async () => {
   assert.equal((await probeModel(config, "id", 1000, async () => Response.json({ choices: [] }))).status, "invalid_response");
-  assert.equal((await probeModel(config, "id", 1000, async () => Response.json({ choices: [{ message: { content: "" } }] }))).status, "empty");
+  assert.equal((await probeModel(config, "id", 1000, async () => success(""))).status, "empty");
   assert.equal((await probeModel(config, "id", 1000, async () => new Response("not-json"))).status, "invalid_response");
 });
 

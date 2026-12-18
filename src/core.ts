@@ -1,5 +1,5 @@
 import { isRecord, type MagpieConfig } from "./config.ts";
-import { probeRequest } from "./probe-request.ts";
+import { requestPiProbe } from "./pi-probe.ts";
 import { DEFAULT_OPTIONS, matchModeSchema, probeOptionsSchema, type Model, type MatchMode, type ProbeOptions, type ProbeResult } from "./contracts.ts";
 
 export { DEFAULT_OPTIONS } from "./contracts.ts";
@@ -76,26 +76,15 @@ export async function probeModel(
     modelId, status, elapsedMs: Date.now() - startedAt, httpStatus, detail,
   });
   try {
-    const response = await fetcher(config.baseUrl + "/chat/completions", {
-      method: "POST", headers: config.headers, signal: controller.signal, redirect: "error",
-      body: JSON.stringify(probeRequest(modelId)),
-    });
-    httpStatus = response.status;
-    if (!response.ok) {
-      await response.body?.cancel();
-      return result("http_error", "HTTP " + response.status);
-    }
-    let payload: unknown;
-    try { payload = await response.json(); }
-    catch { return controller.signal.aborted ? result("timeout", "请求超时") : result("invalid_response", "响应不是有效 JSON"); }
-    if (!isRecord(payload) || !Array.isArray(payload.choices) || !isRecord(payload.choices[0]) || !isRecord(payload.choices[0].message)) {
-      return result("invalid_response", "响应缺少有效 choices/message");
-    }
-    const message = payload.choices[0].message;
-    const text = [message.content, message.reasoning_content, message.reasoning].some((v) => typeof v === "string" && v.trim().length > 0);
+    const message = await requestPiProbe(config, modelId, controller.signal, fetcher, (status) => { httpStatus = status; });
+    if (controller.signal.aborted) return result("timeout", "请求超时");
+    if (httpStatus >= 300) return result("http_error", "HTTP " + httpStatus);
+    if (!httpStatus) return result("network_error", "请求未完成；请检查 Pi 配置和 Magpie 连接");
+    if (message.stopReason === "error" || message.stopReason === "aborted") return result("invalid_response", "响应格式异常或流未完整结束");
+    const text = message.content.some((block) => (block.type === "text" && block.text.trim()) || (block.type === "thinking" && block.thinking.trim()));
     return text ? result("ok", "收到模型文本响应") : result("empty", "HTTP 成功但无文本；可能需要更多输出 token");
   } catch {
-    return controller.signal.aborted ? result("timeout", "请求超时") : result("network_error", "连接失败；请检查 Magpie");
+    return controller.signal.aborted ? result("timeout", "请求超时") : result("network_error", "请求未完成；请检查 Pi 配置和 Magpie 连接");
   } finally { clearTimeout(timer); }
 }
 
