@@ -4,12 +4,28 @@ import type { Model } from "../../src/core.ts";
 import type { ProviderInfo } from "../../src/provider-info.ts";
 import { probeRequest } from "../../src/probe-request.ts";
 import { modelName, resultLabel, shellQuote, type DisplayResult, type ProviderGroup } from "./provider-models";
+import { modelBrand } from "./model-brand";
+import openaiLogo from "./assets/model-logos/openai.svg";
+import claudeLogo from "./assets/model-logos/claude-color.svg";
+import geminiLogo from "./assets/model-logos/gemini-color.svg";
+import deepseekLogo from "./assets/model-logos/deepseek-color.svg";
+import glmLogo from "./assets/model-logos/zai.svg";
+import museLogo from "./assets/model-logos/muse-color.svg";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+const modelLogos = {
+  openai: { src: openaiLogo, label: "ChatGPT / OpenAI" },
+  claude: { src: claudeLogo, label: "Claude" },
+  gemini: { src: geminiLogo, label: "Gemini" },
+  deepseek: { src: deepseekLogo, label: "DeepSeek" },
+  glm: { src: glmLogo, label: "GLM / Z.ai" },
+  muse: { src: museLogo, label: "Muse / Meta" },
+};
 
 type Props = {
   group: ProviderGroup;
@@ -23,6 +39,8 @@ type Props = {
 
 export function ProviderCard({ group, info, results, disabled, onSelect, onProbe, onCopy }: Props) {
   const { selected } = group;
+  const brand = modelBrand(selected);
+  const logo = brand ? modelLogos[brand] : undefined;
   const result = results[selected.id];
   const status = result?.status;
   const tone = !status || status === "pending" ? "neutral" : status === "ok" ? "success" : "failure";
@@ -34,6 +52,10 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
   return (
     <m.article className="provider-card" aria-label={name} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <div className="provider-row">
+          <div className="provider-summary">
+          <span className="model-logo" aria-hidden={logo ? undefined : true}>
+            {logo && <img src={logo.src} alt={logo.label + " Logo"} width={32} height={32} draggable={false} />}
+          </span>
           <div className="provider-info">
             <div className="provider-identity">
               <h2>{name}</h2>
@@ -52,6 +74,7 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
                 </SelectContent>
               </Select> : <span className="model-tag">{modelName(selected)}</span>}
             </div>
+          </div>
           </div>
           <div className="provider-controls">
           {result && <div className="probe-outcome">

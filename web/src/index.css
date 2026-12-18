@@ -161,7 +161,10 @@
 .provider-card { container-type: inline-size; border: 1px solid var(--border); border-radius: 10px; background: var(--card); transition: border-color 150ms; }
 .provider-card:focus-within { border-color: var(--line-strong); }
 .provider-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 16px; }
-.provider-info { display: grid; gap: 8px; min-width: 0; }
+.provider-summary { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.model-logo { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; }
+.model-logo img { display: block; width: 32px; height: 32px; object-fit: contain; }
+.provider-info { display: grid; flex: 1; gap: 8px; min-width: 0; }
 .provider-identity, .provider-model { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
 .provider-info h2 { font-size: 16px; font-weight: 500; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
 .model-tag { display: inline-block; max-width: 100%; padding: 2px 6px; background: var(--accent); color: var(--accent-foreground); border-radius: 4px; font: 500 12px/1.5 var(--font-mono); overflow-wrap: anywhere; }
