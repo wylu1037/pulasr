@@ -1,0 +1,27 @@
+scriptc coverage /Users/wenyanglu/Workspace/tmp/tasks/2026/December/模型搜索与探测工具/src/cli.ts
+
+  statements analyzed   358
+  compile statically    358  (100%)
+    in dynamic tier     59  (operate on values typed only at runtime; --explain-dynamic lists them)
+
+  fully static — all analyzed statements compile to native code.
+
+  trusts unverified types   23 checked conversions on 5 claims (compiles; a value that contradicts its claimed type throws a TypeError at the conversion)
+      ×8  'entry' is untyped; its values are read as string
+          at src/provider-info.ts:23:75, src/provider-info.ts:23:88, src/provider-info.ts:24:114 (+5 more)
+          fix: give 'entry' the type its values really have where it is declared, or narrow the value (typeof, in, a schema) before typed code reads it
+      ×7  'item' is untyped; its values are read as string
+          at src/core.ts:64:62, src/core.ts:66:13, src/core.ts:67:47 (+4 more)
+          fix: give 'item' the type its values really have where it is declared, or narrow the value (typeof, in, a schema) before typed code reads it
+      ×4  'provider' is untyped; its values are read as string
+          at src/config.ts:33:23, src/config.ts:39:46, src/config.ts:40:54 (+1 more)
+          fix: give 'provider' the type its values really have where it is declared, or narrow the value (typeof, in, a schema) before typed code reads it
+      ×2  'body' is untyped; its values are read as number
+          at src/web.ts:74:66, src/web.ts:74:90
+          fix: give 'body' the type its values really have where it is declared, or narrow the value (typeof, in, a schema) before typed code reads it
+      ×2  'id' is untyped; its values are read as string
+          at src/web.ts:79:70, src/web.ts:80:20
+          fix: give 'id' the type its values really have where it is declared, or narrow the value (typeof, in, a schema) before typed code reads it
+
+  untyped and likely hot   3 functions that likely run often use untyped values, which runs slower than typed code.
+    hint: add types to compile these statically; see scriptc coverage --explain-dynamic

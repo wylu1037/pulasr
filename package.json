@@ -1,0 +1,16 @@
+{
+  "name": "pulsar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/cli.ts",
+    "web": "node src/cli.ts web",
+    "test": "node --test tests/*.test.ts",
+    "check:web": "pnpm --dir web run check",
+    "build:web": "pnpm --dir web run build",
+    "coverage:scriptc": "pnpm --config.ignore-scripts=true dlx scriptc@0.6.0 coverage src/cli.ts"
+  }
+}
