@@ -9,11 +9,13 @@ function Progress({
   value,
   indeterminate = false,
   cells,
+  segments,
   ...props
 }: Omit<ProgressPrimitive.Root.Props, "value"> & {
   value?: number | null;
   indeterminate?: boolean;
   cells?: number;
+  segments?: { tone: "success" | "failure" | "pending"; weight: number }[];
 }) {
   return (
     <ProgressPrimitive.Root
@@ -22,7 +24,11 @@ function Progress({
       value={indeterminate ? null : (value ?? null)}
       {...props}
     >
-      <ProgressPrimitive.Track
+      {segments ? (
+        <ProgressPrimitive.Track className="probe-progress-track" data-slot="progress-track" aria-hidden="true">
+          {segments.map((segment, index) => <span key={index} className="probe-progress-segment" data-tone={segment.tone} style={{ flexGrow: segment.weight }} />)}
+        </ProgressPrimitive.Track>
+      ) : <ProgressPrimitive.Track
         className={cn(
           "relative w-full overflow-hidden rounded-none bg-phosphor/10",
           cells ? "h-2" : "h-[3px]"
@@ -50,7 +56,7 @@ function Progress({
             data-slot="progress-indicator"
           />
         )}
-      </ProgressPrimitive.Track>
+      </ProgressPrimitive.Track>}
     </ProgressPrimitive.Root>
   );
 }

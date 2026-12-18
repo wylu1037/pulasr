@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_OPTIONS, probeOptionsSchema, probeRequestSchema, providerInfoSchema, searchOptionsSchema } from "../src/contracts.ts";
+import { probeSettingsSchema } from "../web/src/probe-settings.ts";
+import { parseProbeResult } from "../web/src/probe-result.ts";
+import { zodResolver } from "@hookform/resolvers/zod";
 
 test("probe requests default omitted options and reject implicit number coercion", () => {
   assert.deepEqual(probeRequestSchema.parse({ modelIds: ["route/model"] }), { modelIds: ["route/model"], ...DEFAULT_OPTIONS });
@@ -19,6 +22,45 @@ test("search schemas keep defaults and all four matching modes", () => {
     assert.equal(searchOptionsSchema.parse({ mode }).mode, mode);
   }
   assert.equal(searchOptionsSchema.safeParse({ mode: "unknown" }).success, false);
+});
+
+test("settings use seconds with millisecond precision while the API retains its lower limit", () => {
+  assert.equal(probeOptionsSchema.safeParse({ concurrency: 1, timeoutMs: 100 }).success, true);
+  for (const [timeout, timeoutMs] of [["1", 1000], ["1.001", 1001], ["1.5", 1500], [" 20 ", 20000], ["120", 120000]] as const) {
+    const settings = probeSettingsSchema.parse({ concurrency: "4", timeout });
+    assert.deepEqual(settings, { concurrency: 4, timeoutMs });
+    assert.equal(probeOptionsSchema.safeParse(settings).success, true);
+  }
+  for (const timeout of ["", " ", "abc", "0.1", "0", "121", "1.0001", "Infinity", "0x14", "1e2", "-1"]) {
+    const result = probeSettingsSchema.safeParse({ concurrency: "2", timeout });
+    assert.equal(result.success, false, timeout);
+    if (!result.success) {
+      assert.deepEqual(result.error.issues[0].path, ["timeout"]);
+      assert.equal(result.error.issues[0].message, "请输入 1–120 秒，最多三位小数");
+    }
+  }
+});
+
+test("form resolver returns field errors without submitting invalid settings", async () => {
+  const resolve = zodResolver(probeSettingsSchema);
+  const options = { fields: {}, shouldUseNativeValidation: false };
+  const invalid = await resolve({ concurrency: "5", timeout: "" }, undefined, options);
+  assert.deepEqual(invalid.values, {});
+  assert.equal(invalid.errors.concurrency?.message, "请选择 1–4 的并发数");
+  assert.equal(invalid.errors.timeout?.message, "请输入 1–120 秒，最多三位小数");
+  const valid = await resolve({ concurrency: "2", timeout: "1.001" }, undefined, options);
+  assert.deepEqual(valid.errors, {});
+  assert.deepEqual(valid.values, { concurrency: 2, timeoutMs: 1001 });
+});
+
+test("stream result validation rejects missing or invalid fields without exposing raw content", () => {
+  const result = { modelId: "route/model", status: "ok", elapsedMs: 12, httpStatus: 200, detail: "OK" };
+  assert.deepEqual(parseProbeResult(JSON.stringify(result)), result);
+  for (const body of [null, {}, { ...result, status: "pending" }, { ...result, elapsedMs: "12" }, { ...result, elapsedMs: -1 }, { ...result, httpStatus: 600 }, { ...result, detail: null }]) {
+    assert.throws(() => parseProbeResult(JSON.stringify(body)), { message: "探测返回了无效的数据" });
+  }
+  assert.throws(() => parseProbeResult("private-upstream-content"), { message: "探测返回了无效的数据" });
+  assert.deepEqual(parseProbeResult(JSON.stringify({ ...result, secret: "private" })), result);
 });
 
 test("provider responses only accept HTTP origins for clickable websites", () => {

@@ -1,9 +1,11 @@
 "use client";
 
 import { Select as SelectPrimitive } from "@base-ui/react/select";
-import { IconCheck as CheckIcon, IconChevronDown as ChevronDownIcon, IconChevronUp as ChevronUpIcon } from "@tabler/icons-react";
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+import { IconCheck as CheckIcon, IconChevronDown as ChevronDownIcon } from "@tabler/icons-react";
 
 import { cn } from "@/lib/utils";
+import { ScrollBar } from "@/components/ui/scroll-area";
 
 function Select({ ...props }: SelectPrimitive.Root.Props<string>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />;
@@ -39,6 +41,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon
+        data-slot="select-icon"
         className="text-phosphor-dim"
         render={<ChevronDownIcon />}
       />
@@ -49,18 +52,20 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
+  align = "center",
   ...props
-}: SelectPrimitive.Popup.Props) {
+}: SelectPrimitive.Popup.Props & Pick<SelectPrimitive.Positioner.Props, "align">) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
         alignItemWithTrigger={false}
+        align={align}
         className="isolate z-50"
         sideOffset={4}
       >
         <SelectPrimitive.Popup
           className={cn(
-            "max-h-[min(var(--available-height),320px)] min-w-(--anchor-width) overflow-y-auto rounded-none border border-line bg-popover p-1.5 text-popover-foreground shadow-panel outline-none motion-reduce:!animate-none",
+            "max-h-[min(var(--available-height),320px)] min-w-(--anchor-width) overflow-hidden rounded-none border border-line bg-popover p-1.5 text-popover-foreground shadow-panel outline-none motion-reduce:!animate-none",
             "data-[side=bottom]:data-open:animate-select-fold-in-down data-[side=top]:data-open:animate-select-fold-in-up",
             "data-[side=bottom]:data-closed:animate-select-fold-out-up data-[side=top]:data-closed:animate-select-fold-out-down",
             className
@@ -68,9 +73,12 @@ function SelectContent({
           data-slot="select-content"
           {...props}
         >
-          <SelectScrollUpButton />
-          {children}
-          <SelectScrollDownButton />
+          <ScrollAreaPrimitive.Root className="relative" data-slot="scroll-area">
+            <SelectPrimitive.List render={<ScrollAreaPrimitive.Viewport data-slot="scroll-area-viewport" />} className="max-h-[min(300px,calc(var(--available-height)-0.75rem))] overscroll-contain outline-none">
+              <ScrollAreaPrimitive.Content style={{ minWidth: 0 }}>{children}</ScrollAreaPrimitive.Content>
+            </SelectPrimitive.List>
+            <ScrollBar />
+          </ScrollAreaPrimitive.Root>
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
     </SelectPrimitive.Portal>
@@ -111,7 +119,7 @@ function SelectItem({
       data-slot="select-item"
       {...props}
     >
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText data-slot="select-item-text">{children}</SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator className="absolute right-2 flex size-3.5 items-center justify-center">
         <CheckIcon className="size-3.5 text-phosphor" />
       </SelectPrimitive.ItemIndicator>
@@ -132,50 +140,12 @@ function SelectSeparator({
   );
 }
 
-function SelectScrollUpButton({
-  className,
-  ...props
-}: SelectPrimitive.ScrollUpArrow.Props) {
-  return (
-    <SelectPrimitive.ScrollUpArrow
-      className={cn(
-        "flex cursor-default items-center justify-center bg-popover py-1 text-phosphor-dim",
-        className
-      )}
-      data-slot="select-scroll-up-button"
-      {...props}
-    >
-      <ChevronUpIcon className="size-4" />
-    </SelectPrimitive.ScrollUpArrow>
-  );
-}
-
-function SelectScrollDownButton({
-  className,
-  ...props
-}: SelectPrimitive.ScrollDownArrow.Props) {
-  return (
-    <SelectPrimitive.ScrollDownArrow
-      className={cn(
-        "flex cursor-default items-center justify-center bg-popover py-1 text-phosphor-dim",
-        className
-      )}
-      data-slot="select-scroll-down-button"
-      {...props}
-    >
-      <ChevronDownIcon className="size-4" />
-    </SelectPrimitive.ScrollDownArrow>
-  );
-}
-
 export {
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,
-  SelectScrollDownButton,
-  SelectScrollUpButton,
   SelectSeparator,
   SelectTrigger,
   SelectValue,

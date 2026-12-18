@@ -1,43 +1,42 @@
 import { useEffect, useRef, useState } from "react";
-import { IconActivity as Activity, IconCheck as Check, IconChevronDown as ChevronDown, IconCircle as Circle, IconRefresh as RefreshCw, IconSearch as Search, IconAdjustmentsHorizontal as Settings2, IconAlertTriangle as TriangleAlert, IconX as X } from "@tabler/icons-react";
-import type { MatchMode, Model, ProbeResult } from "../../src/core.ts";
-import type { ProviderInfo } from "../../src/provider-info.ts";
+import { IconActivity as Activity, IconAdjustmentsHorizontal as Adjustments, IconCheck as Check, IconListDetails as ListDetails, IconCircle as Circle, IconRefresh as RefreshCw, IconSearch as Search, IconAlertTriangle as TriangleAlert, IconX as X } from "@tabler/icons-react";
+import { Popover } from "@base-ui/react/popover";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import type { z } from "zod";
+import { DEFAULT_OPTIONS, catalogSchema, providersSchema, refreshSchema, type Catalog, type MatchMode, type ProbeOptions, type ProviderInfo } from "../../src/contracts.ts";
 import { ProviderCard } from "./ProviderCard";
-import { groupModels, type DisplayResult } from "./provider-models";
+import { ProbeSettings } from "./ProbeSettings";
+import { ProbeProgress } from "./ProbeProgress";
+import { createProbeBatch, getProbeProgress, recordProbeResult, type ProbeBatch } from "./probe-progress";
+import { countProviderResults, groupModels, type DisplayResult } from "./provider-models";
+import { readJsonResponse } from "./response-json";
+import { parseProbeResult } from "./probe-result";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
-import { Progress } from "@/components/ui/progress";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-type Catalog = { models: Model[]; total: number; providers: string[] };
-const concurrencyItems = ["1", "2", "3", "4"].map((value) => ({ value, label: value }));
-
-async function requestJson(path: string, init?: RequestInit) {
+async function requestJson<T>(path: string, schema: z.ZodType<T>, init?: RequestInit) {
   const response = await fetch(path, init);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error || "请求失败");
-  return body;
+  return readJsonResponse(response, schema);
 }
 
 export function App() {
   const [catalog, setCatalog] = useState<Catalog>({ models: [], total: 0, providers: [] });
   const [providerInfo, setProviderInfo] = useState<ProviderInfo[]>([]);
   const [query, setQuery] = useState("");
-  const [normalized, setNormalized] = useState(false);
-  const [contains, setContains] = useState(false);
+  const [normalized, setNormalized] = useState(true);
+  const [contains, setContains] = useState(true);
   const [providerFilter, setProviderFilter] = useState("");
   const [selections, setSelections] = useState<Record<string, string>>({});
-  const [concurrency, setConcurrency] = useState("2");
-  const [timeout, setTimeoutValue] = useState("20");
+  const [settings, setSettings] = useState<ProbeOptions>(DEFAULT_OPTIONS);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -45,7 +44,7 @@ export function App() {
   const [searchError, setSearchError] = useState("");
   const [notice, setNotice] = useState("");
   const [results, setResults] = useState<Record<string, DisplayResult>>({});
-  const [batch, setBatch] = useState({ count: 0, done: 0 });
+  const [batch, setBatch] = useState<ProbeBatch | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
   const [logsOpen, setLogsOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -63,8 +62,12 @@ export function App() {
     setLoading(true);
     const timer = window.setTimeout(async () => {
       try {
-        const data: Catalog = await requestJson("/api/models?" + new URLSearchParams({ q: query, match: mode }), { signal: controller.signal });
-        if (!controller.signal.aborted) { setCatalog(data); setSearchError(""); }
+        const data = await requestJson("/api/models?" + new URLSearchParams({ q: query, match: mode }), catalogSchema, { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setCatalog(data);
+          setProviderFilter((previous) => data.providers.includes(previous) ? previous : "");
+          setSearchError("");
+        }
       } catch (cause) {
         if (!controller.signal.aborted) { setCatalog({ models: [], total: 0, providers: [] }); setSearchError(cause instanceof Error ? cause.message : "读取失败"); }
       } finally { if (!controller.signal.aborted) setLoading(false); }
@@ -75,8 +78,8 @@ export function App() {
   useEffect(() => {
     const controller = new AbortController();
     setProviderInfo([]);
-    requestJson("/api/providers", { signal: controller.signal })
-      .then((data: { providers: ProviderInfo[] }) => { if (!controller.signal.aborted) setProviderInfo(data.providers); })
+    requestJson("/api/providers", providersSchema, { signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setProviderInfo(data.providers); })
       .catch(() => { /* Provider metadata is optional; model search remains available. */ });
     return () => controller.abort();
   }, [revision]);
@@ -93,7 +96,7 @@ export function App() {
 
   async function refresh() {
     setLoading(true);
-    try { await requestJson("/api/refresh", { method: "POST" }); setRevision((value) => value + 1); }
+    try { await requestJson("/api/refresh", refreshSchema, { method: "POST" }); setBatch(null); setRevision((value) => value + 1); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "刷新失败"); setLoading(false); }
   }
 
@@ -104,30 +107,25 @@ export function App() {
 
   async function probe(ids: string[]) {
     if (probing.current || !ids.length) return;
-    const timeoutMs = Number(timeout) * 1000;
-    const workers = Number(concurrency);
-    if (!Number.isInteger(workers) || workers < 1 || workers > 4 || !Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) {
-      setError("并发需为 1–4，超时需为 1–120 秒"); return;
-    }
-    probing.current = true; setBusy(true); setError(""); setBatch({ count: ids.length, done: 0 });
+    probing.current = true; setBusy(true); setError(""); setBatch(createProbeBatch(ids));
     const received = new Set<string>();
     setResults((previous) => ({ ...previous, ...Object.fromEntries(ids.map((id) => [id, { status: "pending" as const }])) }));
     log("开始探测 " + ids.length + " 个模型");
     function receive(line: string) {
       if (!line.trim()) return;
-      const result: ProbeResult = JSON.parse(line);
+      const result = parseProbeResult(line);
       if (!ids.includes(result.modelId) || received.has(result.modelId)) throw new Error("探测返回了不匹配的模型 ID");
       received.add(result.modelId);
       setResults((previous) => ({ ...previous, [result.modelId]: result }));
-      setBatch((previous) => ({ ...previous, done: previous.done + 1 }));
+      setBatch((previous) => previous && recordProbeResult(previous, result));
       log(result.status.toUpperCase() + "  " + result.modelId + "  " + result.elapsedMs + " ms  " + result.detail);
     }
     try {
       const response = await fetch("/api/probe", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ modelIds: ids, timeoutMs, concurrency: workers }),
+        body: JSON.stringify({ modelIds: ids, ...settings }),
       });
-      if (!response.ok) throw new Error((await response.json()).error || "探测失败");
+      if (!response.ok) await readJsonResponse(response);
       if (!response.body) throw new Error("没有收到探测结果");
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -141,9 +139,11 @@ export function App() {
       }
       if (pending.trim()) receive(pending);
       if (received.size !== ids.length) throw new Error("连接中断，部分探测结果未收到");
+      setBatch((previous) => previous && { ...previous, state: "complete" });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "探测失败";
       setError(message); log("ERROR  " + message);
+      setBatch((previous) => previous && { ...previous, state: "interrupted" });
       setResults((previous) => {
         const next = { ...previous };
         for (const id of ids) if (!received.has(id)) next[id] = { modelId: id, status: "network_error", elapsedMs: 0, httpStatus: 0, detail: message };
@@ -152,52 +152,87 @@ export function App() {
     } finally { probing.current = false; setBusy(false); }
   }
 
-  const filter = providerFilter.trim().toLowerCase();
   const metadata = new Map(providerInfo.map((provider) => [provider.id, provider]));
-  const groups = groupModels(catalog.models, selections).filter((group) => {
-    const info = metadata.get(group.provider);
-    return [group.provider, info?.name, info?.website, info?.platform].some((value) => value?.toLowerCase().includes(filter));
-  });
-  const selectedResults = groups.map((group) => results[group.selected.id]);
-  const success = selectedResults.filter((item) => item?.status === "ok").length;
-  const failure = selectedResults.filter((item) => item && item.status !== "pending" && item.status !== "ok").length;
-  const waiting = groups.length - success - failure;
+  const providerItems = [{ value: "", label: "全部服务商" }, ...catalog.providers.map((id) => {
+    const name = metadata.get(id)?.name;
+    return { value: id, label: name && name !== id ? name + " (" + id + ")" : id };
+  })];
+  const groups = groupModels(catalog.models, selections, providerFilter);
+  const matchHint = normalized ? (contains ? "忽略分隔符，支持局部搜索" : "忽略分隔符，完整匹配") : (contains ? "保留分隔符，支持局部搜索" : "完整匹配模型名称或 ID");
+  const progress = batch ? getProbeProgress(batch) : null;
+  const { success, failure, waiting } = countProviderResults(groups, results);
   const canProbe = !busy && !loading && groups.length > 0 && groups.length <= 100;
 
   return (
-    <ScrollArea className="h-dvh" viewportLabel="模型探测">
       <main className="provider-workspace">
         <h1 className="sr-only">模型搜索与探测</h1>
         <FieldGroup className="search-toolbar">
-          <Field className="provider-filter"><FieldLabel className="sr-only" htmlFor="provider-filter">过滤服务商</FieldLabel><Input id="provider-filter" value={providerFilter} placeholder="过滤服务商" onChange={(event) => setProviderFilter(event.target.value)} /></Field>
-          <Field className="model-search"><FieldLabel className="sr-only" htmlFor="query">搜索模型</FieldLabel><InputGroup><InputGroupInput ref={searchInput} id="query" value={query} placeholder="搜索模型名称或 ID" onChange={(event) => { setLoading(true); setQuery(event.target.value); }} />{query && <InputGroupAddon align="inline-end"><InputGroupButton size="icon-xs" aria-label="清空模型搜索" onClick={() => { setLoading(true); setQuery(""); searchInput.current?.focus(); }}><X /></InputGroupButton></InputGroupAddon>}</InputGroup></Field>
-          <Button variant="primary" size="lg" disabled={!canProbe} onClick={() => probe(groups.map((group) => group.selected.id))}><Activity data-icon="inline-start" />{busy ? "探测 " + batch.done + "/" + batch.count : "全部探测"}</Button>
-        </FieldGroup>
-
-        <FieldGroup className="match-options">
-          <Field orientation="horizontal"><Switch id="normalize" checked={normalized} onCheckedChange={(checked) => { setLoading(true); setNormalized(checked); }} aria-describedby="normalize-hint" /><FieldLabel htmlFor="normalize">归一化匹配</FieldLabel><p id="normalize-hint" className="match-hint">忽略分隔符与空格差异</p></Field>
-          <Field orientation="horizontal"><Switch id="contains" checked={contains} onCheckedChange={(checked) => { setLoading(true); setContains(checked); }} aria-describedby="contains-hint" /><FieldLabel htmlFor="contains">包含匹配</FieldLabel><p id="contains-hint" className="match-hint">模型名称包含搜索词即可</p></Field>
+          <Field className="provider-filter"><FieldLabel className="sr-only" htmlFor="provider-filter">过滤服务商</FieldLabel>
+            <Select items={providerItems} value={providerFilter} onValueChange={(value) => { if (value !== null) setProviderFilter(value); }}>
+              <SelectTrigger id="provider-filter"><SelectValue /></SelectTrigger>
+              <SelectContent>{providerItems.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field className="model-search">
+            <FieldLabel className="sr-only" htmlFor="query">搜索模型</FieldLabel>
+            <InputGroup>
+              <InputGroupInput ref={searchInput} id="query" value={query} placeholder="搜索模型名称或 ID" onChange={(event) => { setLoading(true); setQuery(event.target.value); }} />
+              <InputGroupAddon align="inline-end">
+                {query && <InputGroupButton size="icon-xs" aria-label="清空模型搜索" onClick={() => { setLoading(true); setQuery(""); searchInput.current?.focus(); }}><X /></InputGroupButton>}
+                <Popover.Root>
+                  <Popover.Trigger render={<InputGroupButton size="icon-xs" className="match-trigger" aria-label={"匹配方式：" + matchHint} />}><Adjustments /></Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Positioner align="end" sideOffset={8} collisionPadding={12} className="z-50">
+                      <Popover.Popup className="match-popover">
+                        <Popover.Title className="sr-only">搜索匹配方式</Popover.Title>
+                        <div className="match-options">
+                          <Field orientation="horizontal"><Switch id="normalize" size="sm" checked={normalized} onCheckedChange={(checked) => { setLoading(true); setNormalized(checked); }} aria-describedby="normalize-hint" /><FieldLabel htmlFor="normalize">归一化匹配</FieldLabel><span id="normalize-hint" className="sr-only">忽略空格、点、下划线、连字符和斜杠</span></Field>
+                          <Field orientation="horizontal"><Switch id="contains" size="sm" checked={contains} onCheckedChange={(checked) => { setLoading(true); setContains(checked); }} aria-describedby="contains-hint" /><FieldLabel htmlFor="contains">包含匹配</FieldLabel><span id="contains-hint" className="sr-only">模型名称或 ID 包含搜索词即可</span></Field>
+                        </div>
+                        <Popover.Description className="match-hint">{matchHint}</Popover.Description>
+                      </Popover.Popup>
+                    </Popover.Positioner>
+                  </Popover.Portal>
+                </Popover.Root>
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
+          <Button variant="primary" size="lg" disabled={!canProbe} onClick={() => probe(groups.map((group) => group.selected.id))}><Activity data-icon="inline-start" />{busy ? "探测中" : "全部探测"}</Button>
         </FieldGroup>
 
         {(error || searchError) && <Alert variant="destructive"><TriangleAlert /><AlertTitle>操作未完成</AlertTitle><AlertDescription>{error || searchError}</AlertDescription></Alert>}
         <div className="result-toolbar">
-          <p aria-live="polite">{loading ? "搜索中…" : groups.length + " 个服务商匹配"}</p>
-          <div className="result-tools"><div className="result-counts" aria-label={"通 " + success + "，不通 " + failure + "，待探测 " + waiting}><span className="count-success"><Check aria-hidden="true" />{success}</span><span className="count-failure"><X aria-hidden="true" />{failure}</span><span className="count-waiting"><Circle aria-hidden="true" />{waiting}</span></div>
+          {batch && progress ? <ProbeProgress progress={progress} state={batch.state} /> : <p aria-live="polite">{loading ? "搜索中…" : groups.length + " 个服务商匹配"}</p>}
+          <div className="result-tools"><div className="result-counts" role="group" aria-label={"当前筛选列表，可用 " + success + "，失败 " + failure + "，未探测或探测中 " + waiting}>
+            <Tooltip><TooltipTrigger render={<span className="count-success" tabIndex={0} aria-label={"可用 " + success} />}><Check aria-hidden="true" />{success}</TooltipTrigger><TooltipContent>当前列表选中模型：可用</TooltipContent></Tooltip>
+            <Tooltip><TooltipTrigger render={<span className="count-failure" tabIndex={0} aria-label={"失败 " + failure} />}><X aria-hidden="true" />{failure}</TooltipTrigger><TooltipContent>当前列表选中模型：失败，含超时与异常</TooltipContent></Tooltip>
+            <Tooltip><TooltipTrigger render={<span className="count-waiting" tabIndex={0} aria-label={"未探测或探测中 " + waiting} />}><Circle aria-hidden="true" />{waiting}</TooltipTrigger><TooltipContent>当前列表选中模型：未探测或探测中</TooltipContent></Tooltip>
+          </div>
             <Tooltip><TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="刷新模型目录" onClick={refresh} disabled={busy || loading} />}><RefreshCw /></TooltipTrigger><TooltipContent>刷新目录</TooltipContent></Tooltip>
-            <Dialog><DialogTrigger render={<Button variant="ghost" size="icon-sm" aria-label="探测设置" />}><Settings2 /></DialogTrigger><DialogContent><DialogHeader><DialogTitle>探测设置</DialogTitle><DialogDescription className="sr-only">设置并发数与请求超时</DialogDescription></DialogHeader><FieldGroup>
-              <Field><FieldLabel htmlFor="concurrency">并发数</FieldLabel><Select items={concurrencyItems} value={concurrency} disabled={busy} onValueChange={(value) => { if (value !== null) setConcurrency(value); }}><SelectTrigger id="concurrency" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectGroup>{concurrencyItems.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
-              <Field><FieldLabel htmlFor="timeout">超时 / 秒</FieldLabel><Input id="timeout" inputMode="numeric" value={timeout} disabled={busy} onChange={(event) => setTimeoutValue(event.target.value)} /></Field>
-            </FieldGroup></DialogContent></Dialog>
+            <ProbeSettings value={settings} disabled={busy} onApply={setSettings} />
+            {logs.length > 0 && <Dialog open={logsOpen} onOpenChange={setLogsOpen}>
+              <Tooltip><TooltipTrigger render={<DialogTrigger render={<Button variant="ghost" size="icon-sm" aria-label="运行记录" aria-expanded={logsOpen} />} />}>
+                {logsOpen ? <X /> : <ListDetails />}
+              </TooltipTrigger><TooltipContent>运行记录 · {logs.length} 条</TooltipContent></Tooltip>
+              <DialogContent className="run-records-dialog" initialFocus={logPanel}>
+                <DialogHeader><DialogTitle className="run-records-title">运行记录<span className="run-records-count" aria-label={logs.length + " 条记录"}>{logs.length}</span></DialogTitle><DialogDescription className="sr-only">{busy ? "探测中，日志持续更新" : "本次页面会话的探测日志"}</DialogDescription></DialogHeader>
+                <ScrollArea className="log-scroll" viewportRef={logPanel} viewportLabel="运行记录">
+                  <div className="probe-log" role="log">{logs.map((line, index) => <div key={index}>{line}</div>)}</div>
+                </ScrollArea>
+              </DialogContent>
+            </Dialog>}
           </div>
         </div>
-        {busy && <Progress aria-label="探测进度" value={batch.done / batch.count * 100} />}
-        <section className="provider-list" aria-label="匹配的服务商" aria-busy={loading}>
+        <ScrollArea className="provider-scroll" viewportLabel="服务商卡片列表">
+          <section className="provider-list" aria-label="匹配的服务商" aria-busy={loading}>
           {groups.map((group) => <ProviderCard key={group.provider} group={group} info={metadata.get(group.provider)} results={results} disabled={busy || loading} onSelect={(model) => setSelections((previous) => ({ ...previous, [model.provider]: model.id }))} onProbe={(id) => probe([id])} onCopy={copyText} />)}
-          {!groups.length && <Empty><EmptyHeader><EmptyMedia variant="icon"><Search /></EmptyMedia><EmptyTitle>{loading ? "正在读取" : "没有匹配的服务商"}</EmptyTitle><EmptyDescription>{loading ? "" : "换个关键词，或开启包含匹配"}</EmptyDescription></EmptyHeader></Empty>}
-        </section>
-        {logs.length > 0 && <Collapsible open={logsOpen} onOpenChange={setLogsOpen} className="run-records"><CollapsibleTrigger render={<Button variant="ghost" size="sm" />}><ChevronDown data-icon="inline-start" />运行记录</CollapsibleTrigger><CollapsibleContent><ScrollArea className="log-scroll" viewportRef={logPanel} viewportLabel="运行记录"><div className="probe-log" role="log">{logs.map((line, index) => <div key={index}>{line}</div>)}</div></ScrollArea></CollapsibleContent></Collapsible>}
-        <div className="copy-notice" role="status">{notice}</div>
+          {!groups.length && <Empty><EmptyHeader><EmptyMedia variant="icon"><Search /></EmptyMedia><EmptyTitle>{loading ? "正在读取" : "没有匹配的服务商"}</EmptyTitle><EmptyDescription>{loading ? "" : "换个关键词，或选择全部服务商"}</EmptyDescription></EmptyHeader></Empty>}
+          </section>
+        </ScrollArea>
+        <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{notice}</div>
+        <AnimatePresence initial={false}>
+          {notice && <m.div key="copy-notice" className="copy-notice" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>{notice}</m.div>}
+        </AnimatePresence>
       </main>
-    </ScrollArea>
   );
 }
