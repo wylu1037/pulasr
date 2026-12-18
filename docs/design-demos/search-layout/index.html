@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>搜索筛选布局对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+  <style>
+    body { background: #f6f7f9; overflow: auto; }
+    main { max-width: 1180px; margin: auto; padding: 24px; }
+    h1 { font-size: 22px; font-weight: 550; margin: 0 0 8px; }
+    h2 { font-size: 16px; font-weight: 550; margin: 0; }
+    p { color: #6c737d; font-size: 13px; margin: 6px 0 16px; }
+    section { margin-top: 24px; }
+    a { color: #376bd6; font-size: 13px; text-underline-offset: 3px; }
+    iframe { display: block; width: 100%; height: 330px; border: 1px solid #e1e4e8; border-radius: 10px; background: white; }
+  </style>
+</head>
+<body><main>
+  <h1>匹配方式，留在搜索附近</h1><p>沿用浅色卡片与方案 C 进度。以下均为演示数据，无模型请求；可在卡片上滚动查看固定工具栏。</p>
+  <section><h2>A · 搜索框下方并排</h2><p>优点：状态始终可见，一步切换，适合经常调整搜索。取舍：占用一行辅助空间，窄屏说明另起一行。 <a href="preview.html">打开完整预览</a></p><iframe src="preview.html" title="方案 A：匹配开关并排"></iframe></section>
+  <section><h2>B · 搜索框右侧弹层（已选用）</h2><p>优点：头部最紧凑，适合很少修改匹配规则。取舍：查看和调整需要先打开弹层，开关状态不够直观。 <a href="preview.html?variant=b">打开完整预览</a></p><iframe src="preview.html?variant=b&match=open" title="方案 B：匹配方式弹层"></iframe></section>
+  <p><a href="logs.html">查看运行记录：模态窗与底部折叠面板对比</a></p>
+</main></body></html>

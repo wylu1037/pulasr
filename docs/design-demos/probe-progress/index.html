@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pulsar 探测进度对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+  <style>
+    .board { max-width: 1180px; margin: 0 auto; padding: 36px 0; }
+    .board h1 { font-size: 28px; font-weight: 550; letter-spacing: -.025em; margin: 0 0 6px; }
+    .intro { margin: 0 0 26px; color: var(--muted); }
+    .option { display: grid; grid-template-columns: 225px minmax(0,1fr); gap: 28px; align-items: center; margin: 0 0 20px; }
+    .option h2 { font-size: 17px; font-weight: 550; margin: 0 0 8px; }
+    .option p { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+    .option a { color: var(--blue); font-size: 13px; text-decoration: none; display: inline-flex; min-height: 36px; align-items: center; }
+    .option a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .preview { background: white; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    iframe { display: block; width: 100%; height: 160px; border: 0; }
+    .recommendation { display: inline-block; font-size: 12px; font-weight: 400; color: var(--blue); margin-left: 7px; }
+    .board-note { color: var(--muted); font-size: 13px; margin-top: 20px; }
+    @media(max-width:1240px) { .board { margin: 0 24px; } }
+    @media(max-width:760px) { .board { margin: 0 16px; padding: 24px 0; } .option { grid-template-columns: 1fr; gap: 8px; margin-bottom: 30px; } iframe { height: 234px; } .board h1 { font-size: 24px; } }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <h1>探测进度，三种放置方式</h1>
+    <p class="intro">同一批次：已收到 9 / 16 项结果，7 项可用、2 项失败。沿用现有布局，不增加横向分割线。</p>
+    <section class="option">
+      <div><h2>A　统计栏短条</h2><p>128 px 短条与完成数相邻。克制、稳定，进度和结果可以一起读。</p><a href="a-inline.html">查看交互原型</a></div>
+      <div class="preview"><iframe title="A 统计栏短条预览" src="a-inline.html?compact"></iframe></div>
+    </section>
+    <section class="option">
+      <div><h2>B　按钮内进度</h2><p>进度收在发起操作的位置。占用最少，但轨道较短、远看不够明显。</p><a href="b-button.html">查看交互原型</a></div>
+      <div class="preview"><iframe title="B 按钮内进度预览" src="b-button.html?compact"></iframe></div>
+    </section>
+    <section class="option">
+      <div><h2>C　结果分段条<span class="recommendation">已选用</span></h2><p>一项一格，同时呈现结果。小批次直观，大批次按结果比例聚合。</p><a href="c-segments.html">查看交互原型</a></div>
+      <div class="preview"><iframe title="C 结果分段条预览" src="c-segments.html?compact"></iframe></div>
+    </section>
+    <p class="board-note">完成度 = 已收到结果数 / 本轮总数，失败也计入完成。等待响应时保持原位，连接中断保留实际进度。全部为模拟数据。</p>
+  </main>
+</body>
+</html>

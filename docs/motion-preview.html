@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulsar · 动效对比</title>
+  <style>
+    @font-face { font-family: Inter; src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+    @font-face { font-family: 'IBM Plex Mono'; src: url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f8fa; color: #24272b; font: 14px/1.7 Inter, 'PingFang SC', sans-serif; }
+    main { max-width: 1180px; margin: auto; padding: 48px 32px; }
+    header { margin-bottom: 28px; }
+    h1 { margin: 0 0 10px; font-size: 28px; font-weight: 550; letter-spacing: -.03em; }
+    h2 { font-size: 18px; margin: 0; font-weight: 550; }
+    p { margin: 8px 0; }
+    .muted { color: #6c737d; }
+    .eyebrow { color: #376bd6; font: 12px 'IBM Plex Mono', monospace; letter-spacing: .08em; margin-bottom: 12px; }
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .option { border: 1px solid #e1e4e8; border-radius: 12px; padding: 24px; background: #fff; }
+    .heading { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+    .tag { font-size: 12px; border-radius: 4px; padding: 2px 7px; background: #edf3ff; color: #376bd6; white-space: nowrap; }
+    .stage { margin: 22px 0; padding: 16px; background: #f7f8fa; border-radius: 10px; min-height: 226px; }
+    .card { padding: 18px 16px; background: #fff; border: 1px solid #e1e4e8; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .provider { font-size: 16px; font-weight: 500; }
+    .model { display: inline-block; margin-top: 8px; font: 12px/1.8 'IBM Plex Mono', monospace; background: #edf3ff; color: #376bd6; padding: 2px 6px; border-radius: 4px; }
+    .count { color: #6c737d; font-size: 12px; margin-top: 5px; }
+    .status { border: 1px solid #e1e4e8; color: #6c737d; border-radius: 7px; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+    .toast-area { height: 62px; padding-top: 20px; text-align: center; }
+    .toast { display: inline-block; padding: 6px 12px; border-radius: 7px; background: #24272b; color: #fff; font-size: 12px; visibility: hidden; }
+    .playing .toast { visibility: visible; }
+    button { font: inherit; font-size: 13px; padding: 7px 12px; border: 1px solid #d9dde3; border-radius: 7px; background: #fff; color: #24272b; cursor: pointer; }
+    button:hover { border-color: #7296eb; background: #edf3ff; }
+    button:focus-visible { outline: 2px solid #7296eb; outline-offset: 3px; }
+    button[aria-pressed=true] { background: #edf3ff; color: #376bd6; border-color: #7296eb; }
+    .controls { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+    .controls span { color: #6c737d; font-size: 12px; }
+    .details { margin: 0; }
+    .details div { display: grid; grid-template-columns: 42px 1fr; gap: 8px; margin: 9px 0; }
+    dt { color: #6c737d; } dd { margin: 0; }
+    .a.playing .card { animation: fade-in 160ms ease-out both; }
+    .a.playing .toast { animation: fade-in 160ms ease-out both; }
+    .b.playing .card { animation: slide-in 220ms ease-out both; }
+    .b.playing .toast { animation: slide-in 220ms ease-out both; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slide-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    html.reduced * { animation: none !important; transition: none !important; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    @media (max-width: 760px) { main { padding: 24px 16px; } .comparison { grid-template-columns: 1fr; } .option { padding: 18px; } .controls { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">PULSAR / MOTION STUDY</div>
+      <h1>让状态变化更容易跟上</h1>
+      <p class="muted">两种短促动效，保留现有浅色卡片。点击重播比较；所有内容均为演示数据。</p>
+    </header>
+    <div class="comparison">
+      <section class="option a" aria-labelledby="option-a">
+        <div class="heading"><h2 id="option-a">A · 轻淡入</h2><span class="tag">当前实现 · 推荐</span></div>
+        <p class="muted">160 ms · 仅透明度变化</p>
+        <div class="stage"><div class="card"><div><div class="provider">Demo Provider</div><span class="model">demo/model-alpha</span><div class="count">2 个匹配模型</div></div><span class="status">○ 待探测</span></div><div class="toast-area"><span class="toast">已复制模型 ID</span></div></div>
+        <dl class="details"><div><dt>优点</dt><dd>视线稳定，出现反馈清楚，适合频繁搜索与探测。</dd></div><div><dt>取舍</dt><dd>层次感较弱，不表现列表重新排列的移动过程。</dd></div></dl>
+        <button type="button" data-replay aria-label="重播轻淡入">重播 A</button>
+      </section>
+      <section class="option b" aria-labelledby="option-b">
+        <div class="heading"><h2 id="option-b">B · 微移淡入</h2><span class="tag">备选方案</span></div>
+        <p class="muted">220 ms · 透明度 + 6 px 位移</p>
+        <div class="stage"><div class="card"><div><div class="provider">Demo Provider</div><span class="model">demo/model-alpha</span><div class="count">2 个匹配模型</div></div><span class="status">○ 待探测</span></div><div class="toast-area"><span class="toast">已复制模型 ID</span></div></div>
+        <dl class="details"><div><dt>优点</dt><dd>新增内容更突出，适合偶尔出现的新卡片或反馈。</dd></div><div><dt>取舍</dt><dd>连续筛选时动态感更强，阅读位置会短暂移动。</dd></div></dl>
+        <button type="button" data-replay aria-label="重播微移淡入">重播 B</button>
+      </section>
+    </div>
+    <div class="controls"><button type="button" id="reduce" aria-pressed="false">模拟减少动态效果</button><span>也会自动遵循系统设置；启用后，两种方案均直接显示。</span></div>
+    <p class="muted">这是无需构建的 CSS 时序原型。正式界面使用 Motion；实际组件、热更新与生产构建仍需运行验收。</p>
+  </main>
+  <script>
+    for (const button of document.querySelectorAll('[data-replay]')) {
+      button.addEventListener('click', () => {
+        const option = button.closest('.option');
+        option.classList.remove('playing');
+        void option.offsetWidth;
+        option.classList.add('playing');
+      });
+    }
+    document.getElementById('reduce').addEventListener('click', (event) => {
+      const reduced = document.documentElement.classList.toggle('reduced');
+      event.currentTarget.setAttribute('aria-pressed', String(reduced));
+    });
+  </script>
+</body>
+</html>

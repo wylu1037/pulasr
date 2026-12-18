@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>探测进度方案 C · 结果分段条</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css"></head>
+<body data-variant="c">
+  <header class="design-header">
+    <div><h1>每一个结果，点亮一格</h1><p>方案 C：16 格对应 16 项，绿色可用，红色失败。</p></div>
+    <nav class="design-nav" aria-label="进度方案"><a href="a-inline.html">A 统计栏短条</a><a href="b-button.html">B 按钮内进度</a><a href="c-segments.html" aria-current="page">C 结果分段条</a></nav>
+  </header>
+  <main class="canvas">
+    <div class="workspace">
+      <div class="search-toolbar"><input class="provider-filter" aria-label="服务商过滤示意" placeholder="过滤服务商" readonly><input class="model-search" aria-label="模型搜索示意" placeholder="搜索模型名称或 ID" readonly><button class="primary" id="primary" disabled><svg aria-hidden="true"><use href="icons.svg#activity"></use></svg><span id="button-label">探测中</span><span class="button-track"><span class="button-fill"></span></span></button></div>
+      <div class="match-options"><div class="match-option"><span class="switch" aria-hidden="true"></span><span>归一化匹配</span><span class="match-hint">忽略分隔符与空格差异</span></div><div class="match-option"><span class="switch" aria-hidden="true"></span><span>包含匹配</span><span class="match-hint">模型名称包含搜索词即可</span></div></div>
+      <div class="result-toolbar">
+        <div class="left-status"><span class="status-text"><span class="status-dot" aria-hidden="true"></span><span id="status-label">探测中</span><span class="counter" id="counter">9 / 16</span></span><div class="track inline-progress"><div class="fill"></div></div><div class="segments"></div></div>
+        <div class="result-tools"><div class="counts" id="counts"><span class="success"><svg aria-hidden="true"><use href="icons.svg#check"></use></svg><span id="success-count">7</span></span><span class="failure"><svg aria-hidden="true"><use href="icons.svg#x"></use></svg><span id="failure-count">2</span></span><span class="pending"><svg aria-hidden="true"><use href="icons.svg#circle"></use></svg><span id="waiting-count">7</span></span></div><div class="utility" aria-hidden="true"><span><svg><use href="icons.svg#refresh"></use></svg></span><span><svg><use href="icons.svg#settings"></use></svg></span></div></div>
+      </div>
+      <div id="provider-list" class="provider-list"></div>
+      <div id="announcement" role="status" class="sr-only" aria-live="polite"></div>
+    </div>
+  </main>
+  <div class="demo-controls"><span>模拟状态</span><button id="replay">重播探测</button><button id="step">下一条结果</button><button id="complete">全部完成</button><button id="interrupt">连接中断</button><button id="reset">回到未开始</button></div>
+  <footer class="design-notes"><p><strong>优点：</strong>小批次容易逐项数清，成功与失败会直接反映在进度上。</p><p><strong>取舍：</strong>色彩和信息密度更高；大批次需要聚合，不能固定一格代表一项。</p><p>演示批次含 16 项，下方展示其中 4 张示例卡片；不读取配置，不发送推理请求。</p><p>进度只随结果返回更新，180 ms 过渡；支持系统减少动态效果。结束后可保留摘要，下一轮再重置。</p></footer>
+  <script src="preview.js"></script>
+</body>
+</html>

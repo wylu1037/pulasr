@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>探测 Tooltip 样式对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+<style>
+  body { height: auto; min-height: 100%; overflow: auto; background: #f6f7f9; }
+  main { max-width: 1080px; margin: auto; padding: 36px; }
+  h1 { margin: 0 0 8px; font-size: 22px; font-weight: 550; }
+  .intro { color: #6c737d; font-size: 13px; margin: 0 0 28px; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  section { padding: 24px; border-radius: 12px; background: white; border: 1px solid #e1e4e8; }
+  h2 { margin: 0; font-size: 16px; font-weight: 500; }
+  .caption { margin: 5px 0 0; color: #6c737d; font-size: 12px; }
+  .sample { display: flex; align-items: center; gap: 16px; min-height: 150px; margin-top: 20px; padding: 28px 16px 16px; border: 1px solid #e1e4e8; border-radius: 10px; }
+  .sample .provider-info { flex: 1; }
+  .sample h3 { font-size: 14px; font-weight: 500; margin: 0 0 7px; }
+  .hint-anchor { position: relative; display: inline-flex; }
+  .probe { display: grid; place-items: center; width: 32px; height: 32px; color: #376bd6; background: #edf3ff; border: 1px solid #7296eb; border-radius: 7px; }
+  .hint { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 6px 10px; border: 1px solid #e1e4e8; border-radius: 6px; background: white; color: #24272b; font: 400 12px/1.5 Inter, 'PingFang SC', sans-serif; box-shadow: 0 2px 8px #14181e14; }
+  .dark .hint { background: #24272b; border-color: #24272b; color: white; }
+  .notes { margin: 18px 0 0; color: #6c737d; font-size: 13px; line-height: 1.8; }
+  .notes strong { color: #24272b; font-weight: 500; }
+  .demo-mode { display: flex; align-items: center; gap: 7px; margin-top: 22px; color: #6c737d; font-size: 13px; }
+  body.interactive .hint { visibility: hidden; }
+  body.interactive .hint-anchor:not([data-dismissed]):is(:hover, :focus-within) .hint { visibility: visible; }
+  body.interactive .probe { background: white; border-color: #e1e4e8; color: #6c737d; }
+  body.interactive .probe:is(:hover, :focus-visible) { background: #edf3ff; border-color: #7296eb; color: #376bd6; }
+  @media (max-width: 720px) { main { padding: 20px 14px; } .options { grid-template-columns: 1fr; } section { padding: 18px; } }
+</style></head>
+<body><main>
+  <h1>探测提示，更轻一些</h1><p class="intro">相同大小、间距与圆角，对比两种表面。演示按钮不会发送探测请求。</p>
+  <div class="options">
+    <section><h2>A · 浅色浮层（当前采用）</h2><p class="caption">白底 · 灰边 · 轻阴影</p><div class="sample"><div class="provider-info"><h3>Demo Alpha</h3><span class="model-tag">gpt-6-astra</span><p class="model-count">1 个匹配模型</p></div><span class="hint-anchor"><button class="probe" aria-label="探测 Demo Alpha" aria-describedby="hint-a"><svg aria-hidden="true"><use href="../probe-progress/icons.svg#activity"/></svg></button><span class="hint" id="hint-a" role="tooltip">探测</span></span></div><p class="notes"><strong>优点：</strong>与浅色卡片、菜单统一，不抢占结果状态的注意力。<br><strong>取舍：</strong>白底上需要细边框与阴影建立层次，适合当前界面。</p></section>
+    <section class="dark"><h2>B · 深色提示</h2><p class="caption">炭灰底 · 白字 · 轻阴影</p><div class="sample"><div class="provider-info"><h3>Demo Alpha</h3><span class="model-tag">gpt-6-astra</span><p class="model-count">1 个匹配模型</p></div><span class="hint-anchor"><button class="probe" aria-label="探测 Demo Alpha" aria-describedby="hint-b"><svg aria-hidden="true"><use href="../probe-progress/icons.svg#activity"/></svg></button><span class="hint" id="hint-b" role="tooltip">探测</span></span></div><p class="notes"><strong>优点：</strong>轮廓清楚，适合信息密集、需要快速识别操作的工具栏。<br><strong>取舍：</strong>在浅色卡片中更突出，视觉分量较重。</p></section>
+  </div>
+  <label class="demo-mode"><input type="checkbox" id="interactive">仅在悬浮或键盘聚焦时显示提示</label>
+</main><script>
+  document.querySelector('#interactive').onchange = event => document.body.classList.toggle('interactive', event.target.checked);
+  document.querySelectorAll('.hint-anchor').forEach(anchor => {
+    anchor.addEventListener('pointerleave', () => anchor.removeAttribute('data-dismissed'));
+    anchor.addEventListener('focusout', () => anchor.removeAttribute('data-dismissed'));
+    anchor.addEventListener('keydown', event => { if (event.key === 'Escape') anchor.setAttribute('data-dismissed', ''); });
+  });
+</script></body></html>

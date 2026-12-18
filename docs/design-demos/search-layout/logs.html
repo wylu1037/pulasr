@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>运行记录 · 位置对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+<style>
+  body { overflow: auto; background: #f6f7f9; }
+  main { max-width: 1180px; padding: 24px; margin: auto; }
+  h1 { margin: 0 0 8px; font-size: 22px; font-weight: 550; }
+  h2 { margin: 0; font-size: 16px; font-weight: 550; }
+  p { color: #6c737d; font-size: 13px; margin: 6px 0 16px; }
+  a { color: #376bd6; text-underline-offset: 3px; }
+  section { margin-top: 24px; }
+  iframe { display: block; width: 100%; height: 510px; border: 1px solid #e1e4e8; border-radius: 10px; background: white; }
+</style></head>
+<body><main>
+  <h1>运行记录，按需查看</h1><p>B 匹配弹层已采用。以下比较运行记录的位置，均为可交互的演示数据，无探测请求。</p>
+  <section><h2>方案一 · 结果栏入口 + 模态窗（推荐，当前采用）</h2><p>优点：完整阅读长日志，不压缩卡片区域；关闭后回到原位置。取舍：暂时遮住卡片，适合按需排查。 <a href="preview.html?variant=b&logs=modal">打开完整预览</a></p><iframe src="preview.html?variant=b&logs=modal&open=true" title="模态窗运行记录"></iframe></section>
+  <section><h2>方案二 · 底部折叠面板</h2><p>优点：可以同时观察卡片和记录；箭头在收起时向右、展开时向下。取舍：展开占用列表高度，窄屏阅读空间较小，适合持续观察。 <a href="preview.html?variant=b&logs=inline">打开完整预览</a></p><iframe src="preview.html?variant=b&logs=inline&open=true" title="底部折叠运行记录"></iframe></section>
+</main></body></html>

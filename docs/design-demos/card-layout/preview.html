@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>服务商卡片 · 交互样稿</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css"></head>
+<body>
+  <header class="preview-header"><div><h1>卡片布局</h1><p>仅演示布局与状态，不发送探测请求</p></div><nav aria-label="布局方案"><a href="preview.html?layout=current" data-layout="current">调整前</a><a href="preview.html?layout=a" data-layout="a">A 左双行右单行</a><a href="preview.html?layout=b" data-layout="b">B 信息与操作分区</a><a href="index.html">对比总览</a></nav></header>
+  <div class="state-controls" role="group" aria-label="演示状态"><button data-state="mixed" aria-pressed="true">混合状态</button><button data-state="idle" aria-pressed="false">未探测</button><button data-state="pending" aria-pressed="false">探测中</button><button data-state="done" aria-pressed="false">已完成</button></div>
+  <main class="cards" aria-label="服务商卡片"></main>
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div id="model-menu" class="model-menu" popover="auto" role="listbox" aria-label="选择模型"></div>
+  <dialog id="detail"><h2></h2><p></p><button class="dialog-close" aria-label="关闭详情">关闭</button></dialog>
+  <script src="preview.js"></script>
+</body></html>

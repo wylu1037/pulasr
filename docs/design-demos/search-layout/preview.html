@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>筛选布局 · 演示数据</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css"></head>
+<body>
+  <main class="provider-workspace">
+    <div class="search-toolbar">
+      <details class="provider-filter"><summary><span id="provider-label">全部服务商</span><svg><use href="../probe-progress/icons.svg#chevron"></use></svg></summary><div class="provider-menu"><button data-provider="">全部服务商</button><button data-provider="alpha">Demo Alpha</button><button data-provider="beta">Demo Beta</button><button data-provider="gamma">Demo Gamma</button></div></details>
+      <div class="model-search"><input id="query" aria-label="搜索模型" placeholder="搜索模型名称或 ID"><button id="clear" aria-label="清空搜索" hidden>×</button><button id="match-toggle" aria-label="匹配方式" aria-expanded="false"><svg><use href="../probe-progress/icons.svg#settings"></use></svg></button></div>
+      <button class="primary" disabled><svg><use href="../probe-progress/icons.svg#activity"></use></svg>全部探测</button>
+      <div class="match-options" role="group" aria-label="搜索匹配方式">
+        <label><input id="normalize" type="checkbox" role="switch" checked><span class="switch"></span>归一化匹配</label>
+        <label><input id="contains" type="checkbox" role="switch" checked><span class="switch"></span>包含匹配</label>
+        <p class="match-hint">忽略分隔符，支持局部搜索</p>
+      </div>
+    </div>
+    <div class="result-toolbar"><p id="matches" aria-live="polite">8 个服务商匹配</p><div class="result-tools"><span class="success">✓ 0</span><span class="failure">× 0</span><span id="waiting">○ 8</span><svg><use href="../probe-progress/icons.svg#refresh"></use></svg><svg><use href="../probe-progress/icons.svg#settings"></use></svg></div></div>
+    <div class="provider-scroll" tabindex="0" role="region" aria-label="服务商卡片列表"><div class="provider-list"></div></div>
+  </main>
+  <script>
+    // Standalone visual specimen; no configuration access or API calls.
+    document.body.dataset.variant = new URLSearchParams(location.search).get('variant') || 'a';
+    const names = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta'];
+    const models = ['gpt-6-astra', 'gpt_6_astra', 'deepseek/flash', 'gpt-6-astra', 'deepseek/flash', 'gpt-6-astra', 'gpt-6-astra', 'gpt-6-astra'];
+    const icon = name => '<svg aria-hidden="true"><use href="../probe-progress/icons.svg#' + name + '"></use></svg>';
+    const list = document.querySelector('.provider-list');
+    list.innerHTML = names.map((name, i) => '<article class="provider-card" data-provider="' + name.toLowerCase() + '" data-model="' + models[i] + '"><span class="expand">' + icon('chevron') + '</span><div class="provider-info"><h2>Demo ' + name + '</h2><span class="model-tag">' + models[i] + '</span><p class="provider-meta">' + name.toLowerCase() + '.example</p><p class="model-count">1 个匹配模型</p></div><div class="probe-outcome"><span>—</span><span class="result-badge">未探测</span></div><div class="provider-actions" aria-hidden="true">' + ['pencil', 'terminal', 'code', 'activity', 'power'].map(action => '<span class="' + action + '">' + icon(action) + '</span>').join('') + '</div></article>').join('');
+    const query = document.querySelector('#query');
+    const normalize = document.querySelector('#normalize');
+    const contains = document.querySelector('#contains');
+    let provider = '';
+    function render() {
+      const canonical = value => normalize.checked ? value.toLowerCase().replace(/[\s._/-]+/g, '') : value.toLowerCase();
+      const needle = canonical(query.value.trim());
+      let count = 0;
+      document.querySelectorAll('.provider-card').forEach(card => {
+        const value = canonical(card.dataset.model);
+        card.hidden = Boolean(provider && provider !== card.dataset.provider) || Boolean(query.value.trim() && (!needle || !(contains.checked ? value.includes(needle) : value === needle)));
+        if (!card.hidden) count++;
+      });
+      document.querySelector('#matches').textContent = count + ' 个服务商匹配';
+      document.querySelector('#waiting').textContent = '○ ' + count;
+      document.querySelector('#clear').hidden = !query.value;
+      document.querySelector('.match-hint').textContent = (normalize.checked ? '忽略分隔符' : '保留分隔符') + (contains.checked ? '，支持局部搜索' : '，完整匹配');
+    }
+    query.addEventListener('input', render);
+    [normalize, contains].forEach(input => input.addEventListener('change', render));
+    document.querySelector('#clear').onclick = () => { query.value = ''; render(); query.focus(); };
+    document.querySelectorAll('.provider-menu button').forEach(button => button.onclick = () => { provider = button.dataset.provider; document.querySelector('#provider-label').textContent = button.textContent; document.querySelector('.provider-filter').open = false; render(); });
+    const toggle = document.querySelector('#match-toggle');
+    function setMatchOpen(open) { toggle.setAttribute('aria-expanded', String(open)); document.body.classList.toggle('match-open', open); }
+    toggle.onclick = () => { const open = toggle.getAttribute('aria-expanded') !== 'true'; setMatchOpen(open); if (open) normalize.focus(); };
+    document.addEventListener('pointerdown', event => { if (!event.target.closest('.match-options, #match-toggle')) setMatchOpen(false); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') { if (toggle.getAttribute('aria-expanded') === 'true') { setMatchOpen(false); toggle.focus(); } document.querySelector('.provider-filter').open = false; } });
+    if (new URLSearchParams(location.search).get('match') === 'open') setMatchOpen(true);
+    render();
+  </script>
+  <script src="logs.js"></script>
+</body></html>
