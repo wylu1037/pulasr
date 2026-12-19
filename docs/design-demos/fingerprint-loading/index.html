@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>指纹检查 · 声纹动效对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="preview-heading"><div><h1>指纹检查 · 声纹动效</h1><p>仅预览等待状态，不发送请求；波形不代表真实采样进度。</p></div><button id="pause" aria-pressed="false">暂停动画</button></header>
+  <nav aria-label="预览方案"><a href="index.html">并排对比</a><a href="?scheme=a">A · 行内声纹</a><a href="?scheme=b">B · 居中声纹</a></nav>
+  <main>
+    <section data-variant="a"><div class="variant-title"><span class="letter">A</span><h2>行内声纹</h2></div>
+      <div class="stage"><article class="dialog" aria-label="行内声纹样稿">
+        <header><h3>模型指纹检查</h3><p class="model">tmp/gpt-6-astra</p><span class="close" aria-hidden="true">×</span></header>
+        <p class="hint">发送 3 次采样请求，可能产生用量，最长等待 3 分钟。结果表示与参考库中模型的相似程度，不能作为模型身份的确定证明。</p>
+        <div class="inline-pending" role="status"><span class="inline-wave" data-wave="compact"></span><div class="fingerprint-pending-copy"><p>正在采样并比对指纹</p><p class="fingerprint-hint">关闭弹层后仍会继续</p></div></div>
+        <footer><button class="submit fingerprint-submit" disabled>检查中</button></footer>
+      </article></div>
+      <p class="tradeoff"><strong>紧凑、克制。</strong>小声纹直接替代转圈，保留现有排布；动效存在感较弱，适合高频短等待。</p>
+    </section>
+    <section data-variant="b"><div class="variant-title"><span class="letter">B</span><h2>居中声纹</h2><span class="recommended">已选 · 已应用</span></div>
+      <div class="stage"><article class="dialog" aria-label="居中声纹样稿">
+        <header><h3>模型指纹检查</h3><p class="model">tmp/gpt-6-astra</p><span class="close" aria-hidden="true">×</span></header>
+        <p class="hint">发送 3 次采样请求，可能产生用量，最长等待 3 分钟。结果表示与参考库中模型的相似程度，不能作为模型身份的确定证明。</p>
+        <div class="fingerprint-pending" aria-label="指纹检查中"><span data-wave="full"></span><p class="fingerprint-elapsed" role="timer" aria-live="off">已检查 <span>00:00</span></p></div>
+        <footer><button class="submit fingerprint-submit" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6M12 11v2a14 14 0 0 0 2.5 8M8 15a18 18 0 0 0 1.8 6M4.9 19a22 22 0 0 1 -.9 -7v-1a8 8 0 0 1 12 -6.95"/></svg>检查中</button></footer>
+      </article></div>
+      <p class="tradeoff"><strong>焦点清楚，更有辨识度。</strong>17 根细圆柱错峰上下起伏，蓝色沿用探测按钮；增加少量高度，适合指纹检查这种较长等待。</p>
+    </section>
+  </main>
+  <div class="preview-note"><span class="mini-action" aria-hidden="true" data-wave="compact"></span><p>卡片入口同步使用小声纹，保持原按钮尺寸。B 方案波形下方只显示已检查时长，弹层按钮显示指纹图标与“检查中”；减少动态效果时保留静态波形。</p></div>
+  <script src="preview.js" type="module"></script>
+</body>
+</html>

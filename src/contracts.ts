@@ -50,3 +50,15 @@ export type ProbeOptions = z.infer<typeof probeOptionsSchema>;
 export type ProbeResult = z.infer<typeof probeResultSchema>;
 export type ProviderInfo = z.infer<typeof providerInfoSchema>;
 export type Platform = z.infer<typeof platformSchema>;
+
+export const fingerprintRequestSchema = z.object({ modelId: z.string().min(1).max(512) }).strict();
+export const fingerprintResultSchema = z.object({
+  modelId: z.string().min(1),
+  elapsedMs: z.number().int().nonnegative(),
+  samples: z.number().int().min(0).max(3),
+  candidates: z.array(z.object({
+    model: z.string(), name: z.string(),
+    probability: z.number().min(0).max(1).nullable(),
+  })).max(5),
+});
+export type FingerprintResult = z.infer<typeof fingerprintResultSchema>;

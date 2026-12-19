@@ -154,3 +154,63 @@ test("disconnecting the result stream keeps the batch locked until probes finish
   assert.equal(next.status, 200);
   await next.text();
 });
+
+test("fingerprint API accepts only catalog model IDs and rejects caller-supplied credentials", async () => {
+  let calls = 0;
+  const app = createApp(config, models, async () => { throw new Error("must not probe"); }, async (_config, modelId) => {
+    calls++;
+    return { modelId, elapsedMs: 10, samples: 3, candidates: [] };
+  });
+  const cases: [RequestInit, number][] = [
+    [probe({}), 400], [probe({ modelId: "auto/model" }), 400], [probe({ modelId: "missing" }), 400],
+    [probe({ modelId: "a/first", baseUrl: "https://other.example", apiKey: "secret" }), 400],
+    [probe({ modelId: ["a/first"] }), 400], [probe({ modelId: "x".repeat(4097) }), 400],
+    [{ ...probe({}), body: "{" }, 400], [{ method: "POST", body: "{}" }, 415],
+    [{ ...probe({ modelId: "a/first" }), headers: { "content-type": "application/json", origin: "https://foreign.example" } }, 403],
+  ];
+  for (const [init, status] of cases) assert.equal((await request(app, "/api/fingerprint", init)).status, status);
+  assert.equal(calls, 0);
+  const response = await request(app, "/api/fingerprint", probe({ modelId: "a/first" }));
+  assert.deepEqual(await response.json(), { modelId: "a/first", elapsedMs: 10, samples: 3, candidates: [] });
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(calls, 1);
+});
+
+test("fingerprints and connectivity probes share a lock and release it on failure", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let started!: () => void;
+  const entered = new Promise<void>((resolve) => { started = resolve; });
+  const app = createApp(config, models, async () => success(), async () => {
+    started(); await gate; throw new Error("offline-secret command and stderr");
+  });
+  const checking = request(app, "/api/fingerprint", probe({ modelId: "a/first" }));
+  await entered;
+  try {
+    assert.equal((await request(app, "/api/fingerprint", probe({ modelId: "b/second" }))).status, 409);
+    assert.equal((await request(app, "/api/probe", probe({ modelIds: ["a/first"] }))).status, 409);
+  } finally { release(); }
+  const response = await checking;
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), { error: "指纹检查失败，请稍后重试" });
+  const next = await request(app, "/api/probe", probe({ modelIds: ["a/first"] }));
+  assert.equal(next.status, 200);
+  await next.text();
+});
+
+test("active connectivity probes prevent fingerprint requests from starting", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let fingerprintCalls = 0;
+  const app = createApp(config, models, async () => { await gate; return success(); }, async (_config, modelId) => {
+    fingerprintCalls++;
+    return { modelId, elapsedMs: 1, samples: 3, candidates: [] };
+  });
+  const response = await request(app, "/api/probe", probe({ modelIds: ["a/first"] }));
+  try {
+    assert.equal((await request(app, "/api/fingerprint", probe({ modelId: "a/first" }))).status, 409);
+    assert.equal(fingerprintCalls, 0);
+  } finally { release(); await response.text(); }
+  assert.equal((await request(app, "/api/fingerprint", probe({ modelId: "a/first" }))).status, 200);
+  assert.equal(fingerprintCalls, 1);
+});

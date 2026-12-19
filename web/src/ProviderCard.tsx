@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
 import * as m from "motion/react-m";
-import { IconActivity as Activity, IconCheck as Check, IconBracketsAngle as Code, IconCopy as Copy, IconLoader2 as LoaderCircle, IconTerminal2 as SquareTerminal, IconX as X } from "@tabler/icons-react";
+import { IconActivity as Activity, IconCheck as Check, IconBracketsAngle as Code, IconCopy as Copy, IconFingerprint as Fingerprint, IconLoader2 as LoaderCircle, IconX as X } from "@tabler/icons-react";
 import type { Model } from "../../src/core.ts";
 import type { ProviderInfo } from "../../src/provider-info.ts";
 import { probeRequest } from "../../src/probe-request.ts";
-import { modelName, resultLabel, shellQuote, type DisplayResult, type ProviderGroup } from "./provider-models";
+import { modelName, resultLabel, type DisplayResult, type ProviderGroup } from "./provider-models";
 import { modelBrand } from "./model-brand";
 import { celebrateProbe } from "./probe-celebration";
+import { FingerprintWave } from "./FingerprintWave";
 import openaiLogo from "./assets/model-logos/openai.svg";
 import claudeLogo from "./assets/model-logos/claude-color.svg";
 import geminiLogo from "./assets/model-logos/gemini-color.svg";
@@ -34,12 +35,14 @@ type Props = {
   info?: ProviderInfo;
   results: Record<string, DisplayResult>;
   disabled: boolean;
+  fingerprinting: boolean;
   onSelect: (model: Model) => void;
   onProbe: (id: string) => void;
+  onFingerprint: (id: string, trigger: HTMLButtonElement) => void;
   onCopy: (value: string, label: string) => void;
 };
 
-export function ProviderCard({ group, info, results, disabled, onSelect, onProbe, onCopy }: Props) {
+export function ProviderCard({ group, info, results, disabled, fingerprinting, onSelect, onProbe, onFingerprint, onCopy }: Props) {
   const { selected } = group;
   const brand = modelBrand(selected);
   const logo = brand ? modelLogos[brand] : undefined;
@@ -49,7 +52,6 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
   const StatusIcon = status === "ok" ? Check : status === "pending" ? LoaderCircle : X;
   const name = info?.name || group.provider;
   const multipleModels = group.models.length > 1;
-  const command = "node src/cli.ts probe " + shellQuote(selected.id);
   const statusBadge = useRef<HTMLSpanElement>(null);
   const previousProbe = useRef({ modelId: selected.id, result });
 
@@ -104,10 +106,9 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
             </Dialog>
           </div>}
           <div className="provider-actions">
-            <Dialog>
-              <DialogTrigger render={<Button variant="outline" size="icon-sm" />} aria-label={"查看 " + selected.id + " 的终端命令"}><SquareTerminal /></DialogTrigger>
-              <DialogContent><DialogHeader><DialogTitle>终端探测</DialogTitle><DialogDescription>在工具项目目录执行</DialogDescription></DialogHeader><pre className="request-code">{command}</pre><Button variant="outline" onClick={() => onCopy(command, "命令")}><Copy data-icon="inline-start" />复制命令</Button></DialogContent>
-            </Dialog>
+            <Tooltip><TooltipTrigger render={<Button variant="outline" size="icon-sm" disabled={disabled && !fingerprinting} onClick={(event) => onFingerprint(selected.id, event.currentTarget)} aria-label={"检查 " + selected.id + " 的模型指纹"} aria-haspopup="dialog" />}>
+              {fingerprinting ? <FingerprintWave compact /> : <Fingerprint />}
+            </TooltipTrigger><TooltipContent>{fingerprinting ? "指纹检查中，查看进度" : "模型指纹检查"}</TooltipContent></Tooltip>
             <Dialog>
               <DialogTrigger render={<Button variant="outline" size="icon-sm" />} aria-label={"查看 " + selected.id + " 的请求"}><Code /></DialogTrigger>
               <DialogContent><DialogHeader><DialogTitle>探测请求</DialogTitle><DialogDescription>探测输入；实际协议和请求参数按 Pi 模型配置生成</DialogDescription></DialogHeader><ScrollArea className="request-scroll" viewportLabel="探测请求内容"><pre className="request-code">{JSON.stringify(probeRequest(selected.id), null, 2)}</pre></ScrollArea><Button variant="outline" onClick={() => onCopy(selected.id, "模型 ID")}><Copy data-icon="inline-start" />复制模型 ID</Button></DialogContent>

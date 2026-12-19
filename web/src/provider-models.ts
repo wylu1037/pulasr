@@ -3,10 +3,6 @@ import type { Model, ProbeResult } from "../../src/core.ts";
 export type DisplayResult = ProbeResult | { status: "pending" };
 export type ProviderGroup = { provider: string; models: Model[]; selected: Model };
 
-export function shellQuote(value: string): string {
-  return "'" + value.replaceAll("'", "'\"'\"'") + "'";
-}
-
 export function groupModels(models: Model[], selections: Record<string, string>, provider = ""): ProviderGroup[] {
   const grouped = new Map<string, Model[]>();
   for (const model of models) {

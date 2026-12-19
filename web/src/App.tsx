@@ -6,6 +6,7 @@ import * as m from "motion/react-m";
 import type { z } from "zod";
 import { DEFAULT_OPTIONS, catalogSchema, providersSchema, refreshSchema, type Catalog, type MatchMode, type ProbeOptions, type ProviderInfo } from "../../src/contracts.ts";
 import { ProviderCard } from "./ProviderCard";
+import { FingerprintDialog } from "./FingerprintDialog";
 import { ProbeSettings } from "./ProbeSettings";
 import { ProbeProgress } from "./ProbeProgress";
 import { createProbeBatch, getProbeProgress, recordProbeResult, type ProbeBatch } from "./probe-progress";
@@ -42,6 +43,8 @@ export function App() {
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [fingerprintModel, setFingerprintModel] = useState<string | null>(null);
+  const [fingerprinting, setFingerprinting] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [searchError, setSearchError] = useState("");
   const [notice, setNotice] = useState("");
@@ -50,6 +53,7 @@ export function App() {
   const [logs, setLogs] = useState<string[]>([]);
   const [logsOpen, setLogsOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  const fingerprintTrigger = useRef<HTMLButtonElement>(null);
   const logPanel = useRef<HTMLDivElement>(null);
   const probing = useRef(false);
   const mode: MatchMode = normalized ? (contains ? "normalized-contains" : "normalized") : (contains ? "contains" : "strict");
@@ -108,7 +112,7 @@ export function App() {
   }
 
   async function probe(ids: string[]) {
-    if (probing.current || !ids.length) return;
+    if (probing.current || fingerprinting || !ids.length) return;
     probing.current = true; setBusy(true); setError(""); setBatch(createProbeBatch(ids));
     const received = new Set<string>();
     setResults((previous) => ({ ...previous, ...Object.fromEntries(ids.map((id) => [id, { status: "pending" as const }])) }));
@@ -163,7 +167,8 @@ export function App() {
   const matchHint = normalized ? (contains ? "忽略分隔符，支持局部搜索" : "忽略分隔符，完整匹配") : (contains ? "保留分隔符，支持局部搜索" : "完整匹配模型名称或 ID");
   const progress = batch ? getProbeProgress(batch) : null;
   const { success, failure, waiting } = countProviderResults(groups, results);
-  const canProbe = !busy && !loading && groups.length > 0 && groups.length <= 100;
+  const occupied = busy || fingerprinting !== null;
+  const canProbe = !occupied && !loading && groups.length > 0 && groups.length <= 100;
 
   return (
       <main className="provider-workspace">
@@ -210,8 +215,8 @@ export function App() {
             <Tooltip><TooltipTrigger render={<span className="count-failure" tabIndex={0} aria-label={"失败 " + failure} />}><X aria-hidden="true" />{failure}</TooltipTrigger><TooltipContent>当前列表选中模型：失败，含超时与异常</TooltipContent></Tooltip>
             <Tooltip><TooltipTrigger render={<span className="count-waiting" tabIndex={0} aria-label={"未探测或探测中 " + waiting} />}><Circle aria-hidden="true" />{waiting}</TooltipTrigger><TooltipContent>当前列表选中模型：未探测或探测中</TooltipContent></Tooltip>
           </div>
-            <Tooltip><TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="刷新模型目录" onClick={refresh} disabled={busy || loading} />}><RefreshCw /></TooltipTrigger><TooltipContent>刷新目录</TooltipContent></Tooltip>
-            <ProbeSettings value={settings} disabled={busy} onApply={setSettings} />
+            <Tooltip><TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="刷新模型目录" onClick={refresh} disabled={occupied || loading} />}><RefreshCw /></TooltipTrigger><TooltipContent>刷新目录</TooltipContent></Tooltip>
+            <ProbeSettings value={settings} disabled={occupied} onApply={setSettings} />
             {logs.length > 0 && <Dialog open={logsOpen} onOpenChange={setLogsOpen}>
               <Tooltip><TooltipTrigger render={<DialogTrigger render={<Button variant="ghost" size="icon-sm" aria-label="运行记录" aria-expanded={logsOpen} />} />}>
                 {logsOpen ? <X /> : <ListDetails />}
@@ -232,10 +237,11 @@ export function App() {
         <ScrollArea className="provider-scroll" data-view={view} viewportLabel="服务商列表">
           {groups.length > 0 && <div className="provider-columns" aria-hidden="true"><span /><span>服务商</span><span>当前模型</span><span>耗时</span><span>状态</span><span>操作</span></div>}
           <section className="provider-list" aria-label="匹配的服务商" aria-busy={loading}>
-          {groups.map((group) => <ProviderCard key={group.provider} group={group} info={metadata.get(group.provider)} results={results} disabled={busy || loading} onSelect={(model) => setSelections((previous) => ({ ...previous, [model.provider]: model.id }))} onProbe={(id) => probe([id])} onCopy={copyText} />)}
+          {groups.map((group) => <ProviderCard key={group.provider} group={group} info={metadata.get(group.provider)} results={results} disabled={occupied || loading} fingerprinting={fingerprinting === group.selected.id} onSelect={(model) => setSelections((previous) => ({ ...previous, [model.provider]: model.id }))} onProbe={(id) => probe([id])} onFingerprint={(id, trigger) => { fingerprintTrigger.current = trigger; setFingerprintModel(id); }} onCopy={copyText} />)}
           {!groups.length && <Empty><EmptyHeader><EmptyMedia variant="icon"><Search /></EmptyMedia><EmptyTitle>{loading ? "正在读取" : "没有匹配的服务商"}</EmptyTitle><EmptyDescription>{loading ? "" : "换个关键词，或选择全部服务商"}</EmptyDescription></EmptyHeader></Empty>}
           </section>
         </ScrollArea>
+        <FingerprintDialog modelId={fingerprintModel} running={fingerprinting} disabled={busy || loading} triggerRef={fingerprintTrigger} onClose={() => setFingerprintModel(null)} onRunningChange={setFingerprinting} onLog={log} />
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{notice}</div>
         <AnimatePresence initial={false}>
           {notice && <m.div key="copy-notice" className="copy-notice" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>{notice}</m.div>}

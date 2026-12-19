@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>指纹检查 · 失败状态对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="../fingerprint-loading/preview.css"><link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="preview-heading"><div><h1>指纹检查 · 失败状态</h1><p>实际样式预览 · 仅模拟失败与重试，不发送模型请求</p></div></header>
+  <nav aria-label="预览方案"><a href="index.html">并排对比</a><a href="?scheme=a">A · 轻量提示</a><a href="?scheme=b">B · 居中状态</a></nav>
+  <div class="scenario-controls" role="group" aria-label="错误示例">
+    <span>文案示例</span><button type="button" data-scenario="failure" aria-pressed="true">普通失败</button><button type="button" data-scenario="timeout" aria-pressed="false">等待超时</button><button type="button" data-scenario="config" aria-pressed="false">配置问题</button>
+  </div>
+  <main>
+    <section data-variant="a"><div class="variant-title"><span class="letter">A</span><h2>轻量提示</h2></div>
+      <div class="stage"><article class="dialog" aria-label="轻量提示样稿">
+        <header><h3>模型指纹检查</h3><p class="model">tmp/gpt-6.1-sol</p><span class="close" aria-hidden="true">×</span></header>
+        <p class="hint">发送 3 次采样请求，可能产生用量，最长等待 3 分钟。结果表示与参考库中模型的相似程度，不能作为模型身份的确定证明。</p>
+        <div class="soft-error" role="alert"><span class="error-icon" aria-hidden="true"></span><div class="error-copy"><div class="error-title">检查未完成</div><p data-message></p></div></div>
+        <footer><button type="button" class="submit fingerprint-submit" data-retry><span class="retry-icon" aria-hidden="true"></span><span data-retry-label>重新检查</span></button></footer>
+      </article></div>
+      <p class="tradeoff"><strong>紧凑、易读。</strong>浅红底区分提示区域，正文左对齐，适合较长错误；占用高度少，但与居中声纹的衔接稍弱。</p>
+    </section>
+    <section data-variant="b"><div class="variant-title"><span class="letter">B</span><h2>居中状态</h2><span class="recommended">推荐 · 已应用</span></div>
+      <div class="stage"><article class="dialog fingerprint-dialog" data-error="true" aria-label="居中失败样稿">
+        <header><h3>模型指纹检查</h3><p class="model">tmp/gpt-6.1-sol</p><span class="close" aria-hidden="true">×</span></header>
+        <p class="hint">发送 3 次采样请求，可能产生用量，最长等待 3 分钟。结果表示与参考库中模型的相似程度，不能作为模型身份的确定证明。</p>
+        <div class="fingerprint-error" data-slot="alert" role="alert"><span class="fingerprint-error-icon error-icon" aria-hidden="true"></span><div data-slot="alert-title">检查未完成</div><div data-slot="alert-description"><div class="fingerprint-error-scroll" tabindex="0" role="region" aria-label="错误详情"><span class="fingerprint-error-message" data-message></span></div></div></div>
+        <footer><button type="button" class="submit fingerprint-submit" data-retry><span class="retry-icon" aria-hidden="true"></span><span data-retry-label>重新检查</span></button></footer>
+      </article></div>
+      <p class="tradeoff"><strong>与声纹共用中轴，更连贯。</strong>浅红圆底指纹图标强调失败，标题深色、说明灰色，无外框或侧线；比 A 稍高，适合当前独立检查弹层。</p>
+    </section>
+  </main>
+  <div class="preview-note"><p>两版都完整保留具体错误，不将检查失败解读为模型不真实。底部保留带指纹图标的“重新检查”，不自动重试。</p></div>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>

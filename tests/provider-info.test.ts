@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { detectPlatform, identifyPlatform, loadProviderInfo, parseProviderInfo } from "../src/provider-info.ts";
-import { shellQuote } from "../web/src/provider-models.ts";
 
 test("provider metadata allows only display fields and sanitized origins, never secrets or API dialects", () => {
   const info = parseProviderInfo({ providers: [
@@ -48,10 +45,4 @@ test("remote and alternate local gateways are not enriched with this machine's M
   for (const baseUrl of ["https://magpie.example/v1", "http://127.0.0.1:9999/v1"]) {
     assert.deepEqual(await loadProviderInfo({ baseUrl, headers: { authorization: "secret" } }, ["alpha"], async () => { throw new Error("must not fetch"); }), []);
   }
-});
-
-test("copied terminal command preserves model IDs as a single literal shell argument", async () => {
-  const value = "provider/model' with spaces; $(printf injected)";
-  const result = await promisify(execFile)("/bin/sh", ["-c", "printf '%s' " + shellQuote(value)]);
-  assert.equal(result.stdout, value);
 });

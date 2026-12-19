@@ -2,7 +2,8 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { MagpieConfig } from "./config.ts";
 import { findModels, loadModels, probeMany, type Fetcher, type Model } from "./core.ts";
-import { probeRequestSchema, searchOptionsSchema } from "./contracts.ts";
+import { fingerprintRequestSchema, probeRequestSchema, searchOptionsSchema } from "./contracts.ts";
+import { FingerprintError, runFingerprint } from "./fingerprint.ts";
 import { loadProviderInfo, type ProviderInfo } from "./provider-info.ts";
 
 export type AppEnv = { Bindings: { incoming?: { socket: { localPort?: number } } } };
@@ -22,7 +23,7 @@ export const localOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
 };
 
-export function createApp(config: MagpieConfig, initialModels: Model[], fetcher: Fetcher = fetch) {
+export function createApp(config: MagpieConfig, initialModels: Model[], fetcher: Fetcher = fetch, fingerprint = runFingerprint) {
   const app = new Hono<AppEnv>();
   let models = initialModels.filter((model) => model.provider.toLowerCase() !== "auto");
   let busy = false;
@@ -59,7 +60,7 @@ export function createApp(config: MagpieConfig, initialModels: Model[], fetcher:
     if (!parsed.success) return c.json({ error: "探测参数无效", fields: parsed.error.flatten().fieldErrors }, 400);
     const { modelIds: ids, ...options } = parsed.data;
     if (ids.some((id) => !models.some((model) => model.id === id))) return c.json({ error: "模型不在当前目录中" }, 400);
-    if (busy) return c.json({ error: "已有探测正在进行" }, 409);
+    if (busy) return c.json({ error: "已有探测或指纹检查正在进行" }, 409);
     busy = true;
     let disconnected = false;
     const encoder = new TextEncoder();
@@ -79,6 +80,21 @@ export function createApp(config: MagpieConfig, initialModels: Model[], fetcher:
     });
     c.header("content-type", "application/x-ndjson; charset=utf-8");
     return c.body(stream);
+  });
+  app.post("/api/fingerprint", bodyLimit({ maxSize: 4096, onError: (c) => c.json({ error: "请求 JSON 无效或过大" }, 400) }), async (c) => {
+    if (!c.req.header("content-type")?.startsWith("application/json")) return c.json({ error: "需要 application/json" }, 415);
+    let body: unknown;
+    try { body = await c.req.json(); }
+    catch { return c.json({ error: "请求 JSON 无效或过大" }, 400); }
+    const parsed = fingerprintRequestSchema.safeParse(body);
+    if (!parsed.success) return c.json({ error: "指纹检查参数无效" }, 400);
+    const { modelId } = parsed.data;
+    if (!models.some((model) => model.id === modelId)) return c.json({ error: "模型不在当前目录中" }, 400);
+    if (busy) return c.json({ error: "已有探测或指纹检查正在进行" }, 409);
+    busy = true;
+    try { return c.json(await fingerprint(config, modelId, c.req.raw.signal)); }
+    catch (error) { return c.json({ error: error instanceof FingerprintError ? error.message : "指纹检查失败，请稍后重试" }, 502); }
+    finally { busy = false; }
   });
   return app;
 }

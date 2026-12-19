@@ -1,7 +1,9 @@
 const params = new URLSearchParams(location.search);
 const density = params.get('scheme') === 'density';
 const options = density ? [['cards', '舒适'], ['compact', '紧凑']] : [['cards', '卡片'], ['list', '列表']];
-const icon = name => '<svg aria-hidden="true"><use href="../probe-progress/icons.svg#' + name + '"/></svg>';
+// Tabler Outline fingerprint, MIT; see web/licenses/Tabler-MIT.txt.
+const fingerprintIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6M12 11v2a14 14 0 0 0 2.5 8M8 15a18 18 0 0 0 1.8 6M4.9 19a22 22 0 0 1 -.9 -7v-1a8 8 0 0 1 12 -6.95"/></svg>';
+const icon = name => name === 'fingerprint' ? fingerprintIcon : '<svg aria-hidden="true"><use href="../probe-progress/icons.svg#' + name + '"/></svg>';
 const samples = [
   ['AgentRouter', 'router.example', 'gpt-6-astra', 'openai.svg', 4, 'ok', '821'],
   ['AnyGemini', 'gemini.example', 'gemini-3-pro', 'gemini-color.svg', 3, 'ok', '1,205'],
@@ -33,7 +35,7 @@ document.querySelector('#providers').innerHTML = samples.map(([name, host, model
     <div class="model-cell"><span class="model-selector"><span class="model-tag">${model}</span><span class="model-selector-count">${count}</span>${icon('chevron')}</span></div>
     <span class="latency">${latency ? latency + ' ms' : ''}</span>
     <div class="status-cell">${status ? '<span class="status" data-status="' + status + '">' + icon(status === 'ok' ? 'check' : 'x') + (status === 'ok' ? '通' : '超时') + '</span>' : ''}</div>
-    <div class="actions">${['terminal', 'code', 'activity'].map((action, i) => '<span class="action ' + action + '" aria-label="' + ['终端', '请求', '探测'][i] + '">' + icon(action) + '</span>').join('')}</div>
+    <div class="actions">${['fingerprint', 'code', 'activity'].map((action, i) => '<span class="action ' + action + '" aria-label="' + ['指纹检查', '请求', '探测'][i] + '">' + icon(action) + '</span>').join('')}</div>
   </article>`).join('');
 const control = document.querySelector('#view-switch');
 // Tabler Outline 3.59.0, MIT; see web/licenses/Tabler-MIT.txt.

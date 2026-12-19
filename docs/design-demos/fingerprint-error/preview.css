@@ -1,0 +1,22 @@
+:root { --destructive: #c84a4a; --background: #fff; --font-sans: Inter, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.scenario-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 1248px; margin: 0 auto 24px; font-size: 12px; }
+.scenario-controls > span { margin-right: 4px; color: var(--muted-foreground); }
+.scenario-controls button { padding: 5px 9px; border: 1px solid var(--border); border-radius: 6px; background: white; color: var(--muted-foreground); }
+.scenario-controls button[aria-pressed="true"] { background: #edf3ff; border-color: #b6c5df; color: var(--accent-foreground); }
+.stage { min-height: 430px; grid-template-columns: minmax(0, 1fr); }
+.fingerprint-dialog[data-error="true"] { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.fingerprint-error-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.fingerprint-error-scroll:hover, .fingerprint-error-scroll:focus-visible { scrollbar-color: #d9dde3 transparent; }
+.soft-error { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 8px; background: color-mix(in srgb, var(--destructive) 5%, var(--background)); }
+.soft-error .error-icon { display: flex; flex: none; margin-top: 2px; color: var(--destructive); }
+.soft-error .error-icon svg { width: 18px; height: 18px; }
+.error-copy { min-width: 0; }
+.error-title { font-size: 14px; font-weight: 500; }
+.error-copy p { margin-top: 6px; font-size: 13px; line-height: 1.7; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.error-icon svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+footer .submit { opacity: 1; cursor: pointer; }
+footer .submit:disabled { opacity: .4; cursor: default; }
+.retry-icon { display: inline-flex; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-foreground); outline-offset: 3px; }
+[data-retrying="true"] .error-icon { opacity: .45; }
+@media (max-width: 480px) { .stage { min-height: 0; } }
