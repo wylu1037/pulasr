@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { loadMagpieConfig } from "./config.ts";
 import { DEFAULT_OPTIONS, findModels, loadModels, probeMany, validateOptions, type MatchMode, type ProbeResult } from "./core.ts";
+import { openBrowser } from "./browser.ts";
 
 function option(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
@@ -24,30 +25,36 @@ function printResult(item: ProbeResult): void {
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (!args.length || args.includes("--help") || args.includes("-h")) {
+  if (args.includes("--help") || args.includes("-h")) {
     console.log([
       "Pulsar · Magpie 模型搜索与探测",
-      "  node src/cli.ts models [--search <词>] [--match strict|normalized|contains|normalized-contains] [--provider <名>] [--json]",
-      "  node src/cli.ts probe <模型原始 ID> [--timeout <毫秒>] [--json]",
-      "  node src/cli.ts probe --all [--search <词>] [--match contains] [--provider <名>] [--concurrency 2]",
-      "  node src/cli.ts web [--port 4321]",
+      "  pulsar [web] [--port 4321] [--no-open]",
+      "  pulsar models [--search <词>] [--match strict|normalized|contains|normalized-contains] [--provider <名>] [--json]",
+      "  pulsar probe <模型原始 ID> [--timeout <毫秒>] [--json]",
+      "  pulsar probe --all [--search <词>] [--match contains] [--provider <名>] [--concurrency 2]",
       "通用选项：--config <Pi models.json 路径>",
+      "默认启动本地 Web 并打开浏览器；--no-open 仅启动服务。源码运行使用 node src/cli.ts。",
       "probe 会发送真实推理请求；--all 探测筛选后的全部模型。默认并发 2、超时 20000 ms。",
     ].join("\n"));
     return;
   }
-  const command = args.shift();
+  const command = !args.length || args[0].startsWith("--") ? "web" : args.shift();
   if (!["models", "probe", "web"].includes(command ?? "")) throw new Error("未知命令；使用 --help 查看用法");
   const configPath = option(args, "--config");
   if (command === "web") {
     const port = Number(option(args, "--port") ?? "4321");
+    const noOpen = flag(args, "--no-open");
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("端口必须是 1–65535 的整数");
     if (args.length) throw new Error("存在未知参数");
     const { createWebServer } = await import("./web.ts");
     const config = await loadMagpieConfig(configPath);
     const server = createWebServer(config, await loadModels(config));
     server.on("error", () => { console.error("Web 启动失败；请检查端口是否已被占用"); process.exitCode = 1; });
-    server.listen(port, "127.0.0.1", () => console.log("本地 Web：http://127.0.0.1:" + port + "（Ctrl+C 停止）"));
+    server.listen(port, "127.0.0.1", () => {
+      const url = "http://127.0.0.1:" + port;
+      console.log("本地 Web：" + url + "（Ctrl+C 停止）");
+      if (!noOpen) openBrowser(url);
+    });
     return;
   }
   const query = option(args, "--search");

@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { resolveProbeModel, type MagpieConfig } from "./config.ts";
 import type { FingerprintResult } from "./contracts.ts";
+import { embedded } from "./embedded.ts";
 
 const execute = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -37,7 +38,7 @@ export function fingerprintCommand(config: MagpieConfig, modelId: string) {
   }
   if (!apiKey?.trim()) throw new FingerprintError("未找到指纹检查所需的 API 密钥");
   return {
-    args: [require.resolve("lmfpd/bin/fpd.js"), "--json", "--no-update-check", "--api", apiNames[model.api],
+    args: [...(embedded.fingerprint ?? [require.resolve("lmfpd/bin/fpd.js")]), "--json", "--no-update-check", "--api", apiNames[model.api],
       "--count", "3", "--parallel", "3", "--repeat", "1", "--retries", "0", "--timeout", "120"],
     // No shell invocation; credentials remain in the child environment.
     env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, BASE_URL: model.baseUrl, API_KEY: apiKey, MODEL: modelId, NO_COLOR: "1" },

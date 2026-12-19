@@ -51,13 +51,45 @@ pnpm build
 pnpm run web
 ```
 
-打开 <http://127.0.0.1:4321>。Vite 将前端资源输出至 `dist/web`，由 Node.js 同时提供静态资源和 API。部署时需要服务端源码、运行依赖与 `dist/web`。
+服务启动后自动打开 <http://127.0.0.1:4321>，通过 `--no-open` 可关闭自动打开。Vite 将前端资源输出至 `dist/web`，由 Node.js 同时提供静态资源和 API。以源码方式部署时需要服务端源码、运行依赖与 `dist/web`。
 
 启动服务时可指定端口和 Pi 配置路径。
 
 ```sh
 pnpm run web --port 4331 --config /path/to/models.json
 ```
+
+### 独立二进制与全局命令
+
+构建机额外需要安装 Bun；依赖仍由 pnpm 管理。以下命令为当前操作系统和 CPU 架构生成单个可执行文件，内含运行时、Web 资源、Pi 请求依赖，以及 lmfpd 检测代码和参考数据。
+
+```sh
+pnpm run build:binary
+pnpm run test:binary
+pnpm run install:binary
+```
+
+构建产物位于 `dist/pulsar`（Windows 为 `dist/pulsar.exe`）。安装命令将其复制到 `~/.local/bin/pulsar`，不依赖仓库路径，也不改动终端配置。运行时无需安装 Node.js、pnpm 或 Bun，但仍需 Pi 配置和可连接的 Magpie 网关。macOS Apple Silicon 已验证；其他平台需分别构建和验证。二进制不包含本机配置或密钥。
+
+确保 `~/.local/bin` 位于 PATH 中。如果尚未配置，在 `~/.zshrc` 中添加以下一行并重新打开终端：
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+此后在任意目录执行：
+
+```sh
+pulsar                     # 启动 Web 并自动打开默认浏览器
+pulsar --no-open           # 只启动 Web
+pulsar --port 4331         # 指定端口
+pulsar --config /path/to/models.json
+pulsar --help
+```
+
+服务默认监听 `127.0.0.1:4321`，终端按 Ctrl+C 停止。浏览器关闭后服务仍运行；端口被占用时退出并提示。当前目录中的 `.env` 和 Bun 配置不会自动加载；凭据环境变量需由终端提供。原有 `models`、`probe`、`web` 子命令仍可使用。
+
+可通过 `PULSAR_INSTALL_DIR=/absolute/path pnpm run install:binary` 更改安装目录，并将该目录加入 PATH。升级时重新构建、测试和安装，然后重启 Pulsar；卸载时删除已安装的可执行文件。安装和二进制测试不会隐式构建；没有构建产物时，常规测试会跳过二进制集成测试。
 
 ## 💻 CLI
 
@@ -151,8 +183,9 @@ pnpm run check
 | `web/src/` | React 界面和 UI 组件 |
 | `tests/` | 离线单元测试和集成测试 |
 | `docs/` | 设计说明、静态预览及素材来源 |
-| `scripts/` | 静态设计预览工具 |
+| `scripts/` | 二进制构建、安装和静态设计预览工具 |
 | `dist/web/` | 构建生成的前端资源 |
+| `dist/pulsar` | 当前平台的独立可执行文件（Windows 为 `.exe`） |
 
 ## 🔒 安全与当前限制
 

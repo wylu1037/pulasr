@@ -51,13 +51,45 @@ pnpm build
 pnpm run web
 ```
 
-Open <http://127.0.0.1:4321>. Vite writes frontend assets to `dist/web`, and Node.js serves those assets together with the API. A deployment needs the server source, runtime dependencies, and `dist/web`.
+The server automatically opens <http://127.0.0.1:4321>; pass `--no-open` to disable this. Vite writes frontend assets to `dist/web`, and Node.js serves those assets together with the API. Source-based deployments need the server source, runtime dependencies, and `dist/web`.
 
 Set a custom port or Pi configuration file when starting the server.
 
 ```sh
 pnpm run web --port 4331 --config /path/to/models.json
 ```
+
+### Standalone binary and global command
+
+The build machine also needs Bun installed; pnpm continues to manage dependencies. These commands produce a single executable for the current OS and CPU architecture, including the runtime, web assets, Pi request dependencies, and lmfpd detection code and reference data.
+
+```sh
+pnpm run build:binary
+pnpm run test:binary
+pnpm run install:binary
+```
+
+The artifact is `dist/pulsar` (`dist/pulsar.exe` on Windows). Installation copies it to `~/.local/bin/pulsar`, independent of the checkout, without editing shell configuration. Running it needs no Node.js, pnpm, or Bun installation, but still requires Pi configuration and a reachable Magpie gateway. macOS Apple Silicon has been verified; other platforms require their own build and validation. Local configuration and credentials are never embedded.
+
+Ensure `~/.local/bin` is on PATH. If needed, add this line to `~/.zshrc` and open a new terminal:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Then run from any directory:
+
+```sh
+pulsar                     # Start the web server and open the default browser
+pulsar --no-open           # Start without opening a browser
+pulsar --port 4331         # Choose a port
+pulsar --config /path/to/models.json
+pulsar --help
+```
+
+The server listens on `127.0.0.1:4321` by default; press Ctrl+C in the terminal to stop it. Closing the browser leaves the server running. An occupied port causes startup to fail with a message. Local `.env` and Bun configuration files are not loaded automatically; provide credential environment variables through the shell. The existing `models`, `probe`, and `web` subcommands remain available.
+
+Use `PULSAR_INSTALL_DIR=/absolute/path pnpm run install:binary` for a different installation directory and add it to PATH. To upgrade, rebuild, test, install, and restart Pulsar. To uninstall, delete the installed executable. Installation and binary tests never build implicitly; the regular test suite skips the binary integration test when no artifact exists.
 
 ## 💻 CLI
 
@@ -151,8 +183,9 @@ Development hot reload recreates server state, so let an active batch finish bef
 | `web/src/` | React interface and UI components |
 | `tests/` | Offline unit and integration tests |
 | `docs/` | Design notes, static previews, and asset attribution |
-| `scripts/` | Static design preview utilities |
+| `scripts/` | Binary build/install scripts and static design preview utilities |
 | `dist/web/` | Generated frontend assets |
+| `dist/pulsar` | Standalone executable for the current platform (`.exe` on Windows) |
 
 ## 🔒 Security and current limitations
 
