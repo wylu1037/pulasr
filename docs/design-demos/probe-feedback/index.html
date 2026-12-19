@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>探测反馈 · 间距与动效</title><link rel="icon" href="data:,"><link rel="stylesheet" href="../card-layout/preview.css"><link rel="stylesheet" href="preview.css"></head>
+<body>
+  <header class="preview-header"><div><h1>探测反馈</h1><p>静态交互样稿 · 只模拟结果，不发送模型请求</p></div></header>
+  <main>
+    <section data-variant="before"><header class="variant-heading"><h2>调整前</h2><p>结果栏上下留白较大；状态到操作 16px，操作之间 7px。</p></header><div class="sample"></div></section>
+    <section data-variant="a"><header class="variant-heading"><h2>A · 绿色小烟花</h2><p>反馈集中在“通”徽章，约 700ms；适合频繁探测。取舍：不如彩色纸屑醒目。</p><button data-replay>模拟成功</button><button data-failure>模拟失败</button></header><div class="sample"></div></section>
+    <section data-variant="b"><header class="variant-heading"><h2>B · 彩色纸屑 <span>已选</span></h2><p>蓝绿金色纸屑更有庆祝感，约 1s；适合偶发成功反馈。取舍：批量探测时更抢眼。</p><button data-replay>模拟成功</button><button data-failure>模拟失败</button></header><div class="sample"></div></section>
+  </main>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>

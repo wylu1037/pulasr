@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import * as m from "motion/react-m";
 import { IconActivity as Activity, IconCheck as Check, IconBracketsAngle as Code, IconCopy as Copy, IconLoader2 as LoaderCircle, IconPencil as Pencil, IconPower as Power, IconTerminal2 as SquareTerminal, IconX as X } from "@tabler/icons-react";
 import type { Model } from "../../src/core.ts";
@@ -5,6 +6,7 @@ import type { ProviderInfo } from "../../src/provider-info.ts";
 import { probeRequest } from "../../src/probe-request.ts";
 import { modelName, resultLabel, shellQuote, type DisplayResult, type ProviderGroup } from "./provider-models";
 import { modelBrand } from "./model-brand";
+import { celebrateProbe } from "./probe-celebration";
 import openaiLogo from "./assets/model-logos/openai.svg";
 import claudeLogo from "./assets/model-logos/claude-color.svg";
 import geminiLogo from "./assets/model-logos/gemini-color.svg";
@@ -48,6 +50,17 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
   const name = info?.name || group.provider;
   const multipleModels = group.models.length > 1;
   const command = "node src/cli.ts probe " + shellQuote(selected.id);
+  const statusBadge = useRef<HTMLSpanElement>(null);
+  const previousProbe = useRef({ modelId: selected.id, result });
+
+  useEffect(() => {
+    const previous = previousProbe.current;
+    previousProbe.current = { modelId: selected.id, result };
+    // Celebrate a newly received success, never a stored result shown by filtering or selection.
+    if (previous.modelId === selected.id && previous.result !== result && result?.status === "ok" && statusBadge.current) {
+      return celebrateProbe(statusBadge.current);
+    }
+  }, [selected.id, result]);
 
   return (
     <m.article className="provider-card" aria-label={name} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -80,9 +93,11 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
           {result && <div className="probe-outcome">
             {"elapsedMs" in result && result.elapsedMs > 0 && <span className="latency">{result.elapsedMs.toLocaleString()}<small>ms</small></span>}
             <Dialog>
+              <span className="probe-status" ref={statusBadge}>
               <DialogTrigger render={<Button variant="outline" size="sm" />} data-tone={tone} aria-label={group.provider + "：" + resultLabel(result) + "，查看详情"}>
                 <StatusIcon data-icon="inline-start" className={status === "pending" ? "animate-spin" : undefined} />{resultLabel(result)}
               </DialogTrigger>
+              </span>
               <DialogContent><DialogHeader><DialogTitle>{name}</DialogTitle><DialogDescription>{selected.id}</DialogDescription></DialogHeader>
                 <dl className="result-detail"><div><dt>状态</dt><dd>{resultLabel(result)}</dd></div>{result && "detail" in result && <><div><dt>结果</dt><dd>{result.detail}</dd></div><div><dt>耗时</dt><dd>{result.elapsedMs} ms</dd></div><div><dt>HTTP</dt><dd>{result.httpStatus || "—"}</dd></div></>}</dl>
               </DialogContent>
