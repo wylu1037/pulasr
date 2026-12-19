@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>视图切换 · 方案对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="../card-layout/preview.css"><link rel="stylesheet" href="preview.css"></head>
+<body>
+  <header class="review-header"><div><h1>视图切换</h1><p>交互样稿 · 虚构数据 · 仅视图切换可操作，不发送探测请求</p></div><nav aria-label="对比方案"><a href="?scheme=density&view=compact">A · 信息密度</a><a href="?scheme=layout&view=list">B · 卡片 / 列表</a></nav></header>
+  <aside class="review-note"><h2 id="scheme-title"></h2><p id="scheme-description"></p></aside>
+  <main class="workspace">
+    <div class="search-toolbar"><div class="field">全部服务商<span class="chevron"></span></div><div class="field search-placeholder">搜索模型名称或 ID<span class="search-settings"></span></div><div class="probe-all"><span class="activity-icon"></span>全部探测</div></div>
+    <div class="result-toolbar"><div class="progress"><i></i><span>探测完成</span><span class="progress-count">6 / 6</span><span class="segments"><b></b><b></b><b></b><b class="failed"></b><b></b><b></b></span></div><div class="result-tools"><div class="counts"><span class="success-count"></span><span class="failure-count"></span><span class="waiting-count"></span></div><span class="tool refresh-icon"></span><span class="tool settings-icon"></span><span class="tool logs-icon"></span><div id="view-switch" class="segmented" role="group" aria-label="展现方式"></div></div></div>
+    <div class="scroll-area" tabindex="0" aria-label="服务商列表"><div class="column-head" aria-hidden="true"><span></span><span>服务商</span><span>当前模型</span><span class="align-right">耗时</span><span>状态</span><span class="align-right">操作</span></div><div id="providers"></div></div>
+  </main>
+  <div class="tooltip" id="view-tooltip" role="tooltip" hidden></div>
+  <script src="preview.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as m from "motion/react-m";
-import { IconActivity as Activity, IconCheck as Check, IconBracketsAngle as Code, IconCopy as Copy, IconLoader2 as LoaderCircle, IconPencil as Pencil, IconPower as Power, IconTerminal2 as SquareTerminal, IconX as X } from "@tabler/icons-react";
+import { IconActivity as Activity, IconCheck as Check, IconBracketsAngle as Code, IconCopy as Copy, IconLoader2 as LoaderCircle, IconTerminal2 as SquareTerminal, IconX as X } from "@tabler/icons-react";
 import type { Model } from "../../src/core.ts";
 import type { ProviderInfo } from "../../src/provider-info.ts";
 import { probeRequest } from "../../src/probe-request.ts";
@@ -104,7 +104,6 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
             </Dialog>
           </div>}
           <div className="provider-actions">
-            <Tooltip><TooltipTrigger render={<span className="unavailable-action" tabIndex={0} aria-label="编辑服务商：请在 Magpie 中操作" />}><Button variant="outline" size="icon-sm" disabled aria-label="编辑服务商"><Pencil /></Button></TooltipTrigger><TooltipContent>编辑服务商需在 Magpie 中操作</TooltipContent></Tooltip>
             <Dialog>
               <DialogTrigger render={<Button variant="outline" size="icon-sm" />} aria-label={"查看 " + selected.id + " 的终端命令"}><SquareTerminal /></DialogTrigger>
               <DialogContent><DialogHeader><DialogTitle>终端探测</DialogTitle><DialogDescription>在工具项目目录执行</DialogDescription></DialogHeader><pre className="request-code">{command}</pre><Button variant="outline" onClick={() => onCopy(command, "命令")}><Copy data-icon="inline-start" />复制命令</Button></DialogContent>
@@ -114,7 +113,6 @@ export function ProviderCard({ group, info, results, disabled, onSelect, onProbe
               <DialogContent><DialogHeader><DialogTitle>探测请求</DialogTitle><DialogDescription>探测输入；实际协议和请求参数按 Pi 模型配置生成</DialogDescription></DialogHeader><ScrollArea className="request-scroll" viewportLabel="探测请求内容"><pre className="request-code">{JSON.stringify(probeRequest(selected.id), null, 2)}</pre></ScrollArea><Button variant="outline" onClick={() => onCopy(selected.id, "模型 ID")}><Copy data-icon="inline-start" />复制模型 ID</Button></DialogContent>
             </Dialog>
             <Tooltip><TooltipTrigger render={<Button variant="outline" size="icon-sm" className="probe-action" disabled={disabled} onClick={() => onProbe(selected.id)} aria-label={"探测 " + selected.id} />}><Activity /></TooltipTrigger><TooltipContent>探测</TooltipContent></Tooltip>
-            <Tooltip><TooltipTrigger render={<span className="unavailable-action" tabIndex={0} aria-label="启停服务商：请在 Magpie 中操作" />}><Button variant="outline" size="icon-sm" disabled aria-label="启停服务商"><Power /></Button></TooltipTrigger><TooltipContent>{info ? (info.enabled ? "已启用；" : "已停用；") : ""}启停需在 Magpie 中操作</TooltipContent></Tooltip>
           </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { IconActivity as Activity, IconAdjustmentsHorizontal as Adjustments, IconCheck as Check, IconListDetails as ListDetails, IconCircle as Circle, IconRefresh as RefreshCw, IconSearch as Search, IconAlertTriangle as TriangleAlert, IconX as X } from "@tabler/icons-react";
+import { IconActivity as Activity, IconAdjustmentsHorizontal as Adjustments, IconCheck as Check, IconLayoutCards as LayoutCards, IconList as List, IconListDetails as ListDetails, IconCircle as Circle, IconRefresh as RefreshCw, IconSearch as Search, IconAlertTriangle as TriangleAlert, IconX as X } from "@tabler/icons-react";
 import { Popover } from "@base-ui/react/popover";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
@@ -22,6 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 async function requestJson<T>(path: string, schema: z.ZodType<T>, init?: RequestInit) {
   const response = await fetch(path, init);
@@ -35,6 +36,7 @@ export function App() {
   const [normalized, setNormalized] = useState(true);
   const [contains, setContains] = useState(true);
   const [providerFilter, setProviderFilter] = useState("");
+  const [view, setView] = useState<"cards" | "list">("cards");
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [settings, setSettings] = useState<ProbeOptions>(DEFAULT_OPTIONS);
   const [revision, setRevision] = useState(0);
@@ -155,7 +157,7 @@ export function App() {
   const metadata = new Map(providerInfo.map((provider) => [provider.id, provider]));
   const providerItems = [{ value: "", label: "全部服务商" }, ...catalog.providers.map((id) => {
     const name = metadata.get(id)?.name;
-    return { value: id, label: name && name !== id ? name + " (" + id + ")" : id };
+    return { value: id, label: name || id };
   })];
   const groups = groupModels(catalog.models, selections, providerFilter);
   const matchHint = normalized ? (contains ? "忽略分隔符，支持局部搜索" : "忽略分隔符，完整匹配") : (contains ? "保留分隔符，支持局部搜索" : "完整匹配模型名称或 ID");
@@ -221,9 +223,14 @@ export function App() {
                 </ScrollArea>
               </DialogContent>
             </Dialog>}
+            <ToggleGroup className="view-switch" value={[view]} onValueChange={(values) => { const next = values[0]; if (next === "cards" || next === "list") setView(next); }} aria-label="展现方式">
+              <Tooltip><TooltipTrigger render={<ToggleGroupItem value="cards" className="view-switch-item" aria-label="卡片视图" />}><LayoutCards aria-hidden="true" /></TooltipTrigger><TooltipContent>卡片视图</TooltipContent></Tooltip>
+              <Tooltip><TooltipTrigger render={<ToggleGroupItem value="list" className="view-switch-item" aria-label="列表视图" />}><List aria-hidden="true" /></TooltipTrigger><TooltipContent>列表视图</TooltipContent></Tooltip>
+            </ToggleGroup>
           </div>
         </div>
-        <ScrollArea className="provider-scroll" viewportLabel="服务商卡片列表">
+        <ScrollArea className="provider-scroll" data-view={view} viewportLabel="服务商列表">
+          {groups.length > 0 && <div className="provider-columns" aria-hidden="true"><span /><span>服务商</span><span>当前模型</span><span>耗时</span><span>状态</span><span>操作</span></div>}
           <section className="provider-list" aria-label="匹配的服务商" aria-busy={loading}>
           {groups.map((group) => <ProviderCard key={group.provider} group={group} info={metadata.get(group.provider)} results={results} disabled={busy || loading} onSelect={(model) => setSelections((previous) => ({ ...previous, [model.provider]: model.id }))} onProbe={(id) => probe([id])} onCopy={copyText} />)}
           {!groups.length && <Empty><EmptyHeader><EmptyMedia variant="icon"><Search /></EmptyMedia><EmptyTitle>{loading ? "正在读取" : "没有匹配的服务商"}</EmptyTitle><EmptyDescription>{loading ? "" : "换个关键词，或选择全部服务商"}</EmptyDescription></EmptyHeader></Empty>}
