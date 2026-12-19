@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>指纹检查 · 结果布局对比</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="preview-heading">
+    <div><p class="eyebrow">PULSAR / DESIGN STUDY</p><h1>让检查结果成为第一眼看到的内容</h1><p class="intro">三种结果布局 · 保持 512px 弹窗宽度 · 无分割线</p></div>
+    <span class="preview-badge">静态样稿 · 不发送模型请求</span>
+  </header>
+  <nav aria-label="预览方案">
+    <a href="index.html">并排对比</a><a href="?scheme=a">A · 重点结果</a><a href="?scheme=b">B · 概率横条</a><a href="?scheme=c">C · 精简展开</a>
+  </nav>
+  <div class="scenarios" role="group" aria-label="结果示例">
+    <span>示例数据</span>
+    <button type="button" data-scenario="clear" aria-pressed="true">第一候选突出</button>
+    <button type="button" data-scenario="close" aria-pressed="false">候选接近</button>
+    <button type="button" data-scenario="uncalibrated" aria-pressed="false">无校准概率</button>
+    <button type="button" data-scenario="empty" aria-pressed="false">暂无结果</button>
+  </div>
+  <main>
+    <section data-variant="a">
+      <div class="variant-heading"><span class="letter">A</span><h2>重点结果</h2></div>
+      <div class="stage"><article class="dialog" aria-label="方案 A：重点结果"></article></div>
+      <p class="tradeoff"><strong>第一候选醒目，全部排名仍可见。</strong>浅蓝区域建立结果层级，其余候选用轻量列表展示。适合日常检查；相比 B，第一候选的视觉权重更高。</p>
+    </section>
+    <section data-variant="b">
+      <div class="variant-heading"><span class="letter">B</span><h2>概率横条</h2><span class="recommended">已采用</span></div>
+      <div class="stage"><article class="dialog" aria-label="方案 B：概率横条"></article></div>
+      <p class="tradeoff"><strong>候选差距一眼可比。</strong>每行用细横条表示库内相对概率，适合多个候选接近的情况；接近零的值主要靠数字辨认，无校准概率时隐藏横条。</p>
+    </section>
+    <section data-variant="c">
+      <div class="variant-heading"><span class="letter">C</span><h2>精简展开</h2></div>
+      <div class="stage"><article class="dialog" aria-label="方案 C：精简展开"></article></div>
+      <p class="tradeoff"><strong>默认最精简，按需查看完整排名。</strong>适合频繁检查、主要关注第一候选；查看其余候选多一次操作，候选接近时不如 A、B 直观。</p>
+    </section>
+  </main>
+  <p class="preview-note">结果页将样本与耗时合并为一行，底部保留概率含义。采样次数、用量及等待时间仍在开始检查前说明。</p>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>

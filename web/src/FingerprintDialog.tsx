@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { IconFingerprint as Fingerprint, IconFingerprintOff as FingerprintOff } from "@tabler/icons-react";
+import { IconClock as Clock, IconFingerprint as Fingerprint, IconFingerprintOff as FingerprintOff, IconInfoCircle as InfoCircle, IconStack2 as Stack } from "@tabler/icons-react";
 import { fingerprintResultSchema, type FingerprintResult } from "../../src/contracts.ts";
 import { readJsonResponse } from "./response-json";
 import { FingerprintWave } from "./FingerprintWave";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 type Props = {
   modelId: string | null;
@@ -68,7 +69,7 @@ export function FingerprintDialog({ modelId, running, disabled, triggerRef, onCl
       <DialogHeader><DialogTitle>模型指纹检查</DialogTitle><DialogDescription className="fingerprint-model">{modelId}</DialogDescription></DialogHeader>
       <ScrollArea className="fingerprint-scroll" viewportLabel="指纹检查结果">
         <div className="fingerprint-content">
-          <p className="fingerprint-hint">发送 3 次采样请求，可能产生用量，最长等待 3 分钟。结果表示与参考库中模型的相似程度，不能作为模型身份的确定证明。</p>
+          {(!result || checking || error) && <p className="fingerprint-hint">发送 3 次采样请求，可能产生用量，最长等待 3 分钟。结果表示与参考库中模型的相似程度，不能作为模型身份的确定证明。</p>}
           {checking && <div className="fingerprint-pending">
             <FingerprintWave />
             <span className="sr-only" role="status">指纹检查中</span>
@@ -81,17 +82,28 @@ export function FingerprintDialog({ modelId, running, disabled, triggerRef, onCl
               <span className="fingerprint-error-message">{error}</span>
             </ScrollArea></AlertDescription>
           </Alert>}
-          {result && !checking && !error && <>
-            <dl className="result-detail"><div><dt>样本</dt><dd>{result.samples} / 3 有效</dd></div><div><dt>耗时</dt><dd>{(result.elapsedMs / 1000).toFixed(1)} s</dd></div></dl>
-            {result.candidates.length > 0 ? <>
+          {result && !checking && !error && <div className="fingerprint-result">
+            <dl className="fingerprint-meta">
+              <div><dt><Stack aria-hidden="true" />有效样本</dt><dd>{result.samples}/3</dd></div>
+              <div><dt><Clock aria-hidden="true" />耗时</dt><dd>{(result.elapsedMs / 1000).toFixed(1)} s</dd></div>
+            </dl>
+            {result.candidates.length > 0 ? <div className="fingerprint-distribution">
               <div className="fingerprint-ranking-heading"><span>候选模型</span><span>库内相对概率</span></div>
-              <ol className="fingerprint-ranking">{result.candidates.map((candidate, index) => <li key={candidate.model}>
-                <span className="fingerprint-rank">{index + 1}</span><span className="fingerprint-candidate">{candidate.name || candidate.model}</span>
+              <ol className="fingerprint-ranking" aria-label="候选模型及库内相对概率">{result.candidates.map((candidate, index) => <li key={candidate.model}>
+                <span className="fingerprint-rank" aria-hidden="true">{index + 1}</span><span className="fingerprint-candidate">{candidate.name || candidate.model}</span>
                 <span className="fingerprint-probability">{candidate.probability === null ? "—" : (candidate.probability * 100).toFixed(1) + "%"}</span>
+                {candidate.probability !== null && <span className="fingerprint-probability-track" aria-hidden="true">
+                  <span className="fingerprint-probability-fill" style={{ width: candidate.probability * 100 + "%" }} />
+                </span>}
               </li>)}</ol>
-              {result.candidates.some((candidate) => candidate.probability === null) && <p className="fingerprint-hint">样本不足或参考库未校准时，只展示排名，不显示概率。</p>}
-            </> : <p className="fingerprint-hint">本次未获得可评分的指纹，请稍后重新检查。</p>}
-          </>}
+              {result.candidates.some((candidate) => candidate.probability === null) && <p className="fingerprint-calibration-note">样本不足或参考库未校准，仅展示候选排名。</p>}
+            </div> : <Empty className="fingerprint-empty"><EmptyHeader>
+              <EmptyMedia className="fingerprint-empty-icon"><Fingerprint aria-hidden="true" /></EmptyMedia>
+              <EmptyTitle>暂无可评分的指纹</EmptyTitle>
+              <EmptyDescription>本次样本未能生成候选排名，可重新检查。</EmptyDescription>
+            </EmptyHeader></Empty>}
+            <p className="fingerprint-result-note"><InfoCircle aria-hidden="true" /><span>概率仅表示与参考库的相似程度，不代表模型身份确认。</span></p>
+          </div>}
         </div>
       </ScrollArea>
       <DialogFooter><Button className="fingerprint-submit" variant="primary" disabled={disabled || running !== null} onClick={check}>

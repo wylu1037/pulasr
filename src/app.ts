@@ -2,7 +2,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { MagpieConfig } from "./config.ts";
 import { findModels, loadModels, probeMany, type Fetcher, type Model } from "./core.ts";
-import { fingerprintRequestSchema, probeRequestSchema, searchOptionsSchema } from "./contracts.ts";
+import { fingerprintRequestSchema, probeRequestSchema, searchOptionsSchema, type ProbeEvent } from "./contracts.ts";
 import { FingerprintError, runFingerprint } from "./fingerprint.ts";
 import { loadProviderInfo, type ProviderInfo } from "./provider-info.ts";
 
@@ -66,10 +66,11 @@ export function createApp(config: MagpieConfig, initialModels: Model[], fetcher:
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
+        const send = (event: ProbeEvent) => {
+          if (!disconnected) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+        };
         try {
-          await probeMany(config, ids, options, fetcher, (result) => {
-            if (!disconnected) controller.enqueue(encoder.encode(JSON.stringify(result) + "\n"));
-          });
+          await probeMany(config, ids, options, fetcher, send, (modelId) => send({ type: "started", modelId }));
           if (!disconnected) controller.close();
         } catch {
           if (!disconnected) controller.error(new Error("探测失败"));

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>探测设置 · 交互设计对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="preview-header"><div><p class="eyebrow">PULSAR / INTERACTION STUDY</p><h1>让每一次调整，都有恰好的反馈</h1><p class="intro">探测设置 · 点击、拖动或输入，体验数字滚动与控件反馈</p></div><span class="preview-badge">交互样稿 · 不修改实际设置</span></header>
+  <nav aria-label="预览方案"><a href="index.html">并排对比</a><a href="?scheme=a">A · 滑轨控制</a><a href="?scheme=b">B · 数字面板</a><a href="?scheme=c">C · 轻量设置</a></nav>
+  <div class="preview-options"><span>试试从 20 秒切到 60 秒，或连续点击加减</span><button type="button" id="slow" aria-pressed="false">慢速观察动效</button><button type="button" id="reduce" aria-pressed="false">减少动态效果</button></div>
+  <main>
+    <section data-variant="a"><div class="variant-heading"><span class="letter">A</span><h2>滑轨控制</h2><span class="recommended">已采用</span></div><div class="stage"></div><p class="tradeoff"><strong>直观、均衡。</strong>并发选项直接可见，超时支持拖动、快捷值与精确输入；数字随操作滚动。适合常规使用，界面高度略多。</p></section>
+    <section data-variant="b"><div class="variant-heading"><span class="letter">B</span><h2>数字面板</h2></div><div class="stage"></div><p class="tradeoff"><strong>数字最突出，手感更鲜明。</strong>两块浅色面板配合滚动数字、轻按压和加减操作。适合偏爱仪表式交互；大跨度调整需快捷值或直接输入。</p></section>
+    <section data-variant="c"><div class="variant-heading"><span class="letter">C</span><h2>轻量设置</h2></div><div class="stage"></div><p class="tradeoff"><strong>紧凑、熟悉。</strong>行式布局搭配分段按钮与数字步进，保留轻微滚动反馈。适合高频快速设置；视觉表现比 A、B 克制。</p></section>
+  </main>
+  <p class="preview-note">三版均保持最大 512px 宽度，支持键盘操作；点击超时数字可直接输入，最长 6 分钟。应用才保存样稿中的值，取消、关闭或 Esc 丢弃草稿，不会发起探测。</p>
+  <script src="preview.js"></script>
+</body>
+</html>

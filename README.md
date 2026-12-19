@@ -120,9 +120,11 @@ Probes use the pinned `@earendil-works/pi-ai@1.10.0` SDK to construct requests a
 | Option | Default | Range |
 | --- | --- | --- |
 | Concurrency | 2 | 1–4 |
-| Timeout | 20 seconds | 100–120,000 ms in the CLI and API |
+| Timeout | 20 seconds | 100–360,000 ms in the CLI and API |
 
-Web settings accept timeouts of 1–120 seconds, with up to three decimal places. The timeout covers the request and the complete response stream. A successful result requires a completed stream containing text or thinking content. Results distinguish success, empty output, HTTP errors, malformed or incomplete responses, timeouts, and network errors.
+Web settings accept timeouts of 1–360 seconds (up to 6 minutes), with up to three decimal places. The timeout covers the request and the complete response stream. A successful result requires a completed stream containing text or thinking content. Results distinguish success, empty output, HTTP errors, malformed or incomplete responses, timeouts, and network errors.
+
+The `/api/probe` NDJSON stream emits `{ "type": "started", "modelId": "…" }` when a model takes a worker slot, followed by its result object. Queued models stay still; the card border animates only while the probe runs. Start events do not count as completed results.
 
 ### Provider information
 

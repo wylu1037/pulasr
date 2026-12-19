@@ -91,6 +91,7 @@ export async function probeModel(
 export async function probeMany(
   config: MagpieConfig, modelIds: string[], options: ProbeOptions = DEFAULT_OPTIONS,
   fetcher: Fetcher = fetch, onResult: (result: ProbeResult) => void = () => {},
+  onStart: (modelId: string) => void = () => {},
 ): Promise<ProbeResult[]> {
   validateOptions(options);
   const ids = [...new Set(modelIds)];
@@ -99,6 +100,7 @@ export async function probeMany(
   async function worker(): Promise<void> {
     while (next < ids.length) {
       const index = next++;
+      onStart(ids[index]);
       const item = await probeModel(config, ids[index], options.timeoutMs, fetcher);
       results[index] = item;
       onResult(item);

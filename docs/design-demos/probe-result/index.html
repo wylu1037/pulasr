@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>探测结果 · 详情布局对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="preview-heading"><div><p class="eyebrow">PULSAR / RESULT DETAILS</p><h1>先看到结论，再读懂细节</h1><p class="intro">探测结果详情 · 三种信息层级 · 最大宽度 512px</p></div><span class="preview-badge">静态样稿 · 不发送探测请求</span></header>
+  <nav aria-label="预览方案"><a href="index.html">并排对比</a><a href="?scheme=a">A · 结果摘要</a><a href="?scheme=b">B · 居中反馈</a><a href="?scheme=c">C · 紧凑详情</a></nav>
+  <div class="scenarios" role="group" aria-label="探测状态示例"><span>状态示例</span><button type="button" data-state="ok" aria-pressed="true">成功</button><button type="button" data-state="http" aria-pressed="false">HTTP 错误</button><button type="button" data-state="timeout" aria-pressed="false">超时</button><button type="button" data-state="network" aria-pressed="false">网络异常</button><button type="button" data-state="empty" aria-pressed="false">空响应</button><button type="button" data-state="invalid" aria-pressed="false">响应异常</button><button type="button" data-state="pending" aria-pressed="false">探测中</button><button type="button" data-state="queued" aria-pressed="false">等待中</button></div>
+  <main>
+    <section data-variant="a"><div class="variant-heading"><span class="letter">A</span><h2>结果摘要</h2></div><div class="stage"></div><p class="tradeoff"><strong>结论突出，阅读顺序清楚。</strong>浅色区域承载状态与完整说明，下方并列耗时和 HTTP。适合日常检查与排错；比 C 多一层背景，但长错误更易读。</p></section>
+    <section data-variant="b"><div class="variant-heading"><span class="letter">B</span><h2>居中反馈</h2></div><div class="stage"></div><p class="tradeoff"><strong>状态感最强，视觉更舒展。</strong>圆形图标与结论居中，两块数值区整齐落在下方。适合重视完成反馈；占用高度较多，长错误居中阅读稍慢。</p></section>
+    <section data-variant="c"><div class="variant-heading"><span class="letter">C</span><h2>紧凑详情</h2></div><div class="stage"></div><p class="tradeoff"><strong>信息密度高，查看更快。</strong>标题旁的状态徽章、左对齐说明和一行指标组成轻量详情。适合频繁查看；数值和结论的视觉强调较弱。</p></section>
+  </main>
+  <p class="preview-note">三版均保留完整模型 ID、具体结果和原始毫秒精度。HTTP 状态使用中性色；未收到状态码时明确显示“未收到”，等待与探测中不显示耗时或 HTTP 占位。</p>
+  <script src="preview.js"></script>
+</body>
+</html>

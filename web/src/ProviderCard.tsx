@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as m from "motion/react-m";
-import { IconActivity as Activity, IconCheck as Check, IconBracketsAngle as Code, IconCopy as Copy, IconFingerprint as Fingerprint, IconLoader2 as LoaderCircle, IconX as X } from "@tabler/icons-react";
+import { IconActivity as Activity, IconAlertTriangle as AlertTriangle, IconCheck as Check, IconClock as Clock, IconBracketsAngle as Code, IconCopy as Copy, IconFingerprint as Fingerprint, IconInfoCircle as InfoCircle, IconLoader2 as LoaderCircle, IconServer as Server, IconX as X } from "@tabler/icons-react";
 import type { Model } from "../../src/core.ts";
 import type { ProviderInfo } from "../../src/provider-info.ts";
 import { probeRequest } from "../../src/probe-request.ts";
@@ -30,6 +30,38 @@ const modelLogos = {
   muse: { src: museLogo, label: "Muse / Meta" },
 };
 
+const probeResultPresentation = {
+  ok: { title: "连接可用", tone: "success", icon: Check },
+  http_error: { title: "请求失败", tone: "error", icon: X },
+  timeout: { title: "请求超时", tone: "warning", icon: Clock },
+  network_error: { title: "连接未完成", tone: "error", icon: X },
+  empty: { title: "未收到有效内容", tone: "warning", icon: AlertTriangle },
+  invalid_response: { title: "响应异常", tone: "warning", icon: AlertTriangle },
+  pending: { title: "正在探测", tone: "active", icon: Activity },
+  queued: { title: "等待开始", tone: "neutral", icon: Clock },
+};
+
+function ProbeResultDetails({ result }: { result: DisplayResult }) {
+  const { title, tone, icon: Icon } = probeResultPresentation[result.status];
+  const detail = "detail" in result ? result.detail : result.status === "pending"
+    ? "正在请求模型，结果返回后自动更新。" : "等待并发名额，尚未发起请求。";
+
+  return (
+    <ScrollArea className="probe-result-scroll" viewportLabel="探测结果详情">
+      <dl className="probe-result-fields">
+        <div><dt><Activity aria-hidden="true" />探测状态</dt><dd><Badge className="probe-result-status" data-tone={tone} role="status"><Icon aria-hidden="true" />{title}</Badge></dd></div>
+        {"elapsedMs" in result && <>
+        <div><dt><Clock aria-hidden="true" />耗时</dt><dd><span className="probe-result-value">{result.elapsedMs.toLocaleString("en-US")}</span><span className="probe-result-unit">ms</span></dd></div>
+        <div><dt><Server aria-hidden="true" />HTTP</dt><dd>{result.httpStatus
+          ? <span className="probe-result-value">{result.httpStatus}</span>
+          : <span className="probe-result-missing">未收到</span>}</dd></div>
+        </>}
+      </dl>
+      {detail.trim() !== title && <div className="probe-result-explanation"><InfoCircle aria-hidden="true" /><p className="probe-result-message">{detail}</p></div>}
+    </ScrollArea>
+  );
+}
+
 type Props = {
   group: ProviderGroup;
   info?: ProviderInfo;
@@ -48,8 +80,8 @@ export function ProviderCard({ group, info, results, disabled, fingerprinting, o
   const logo = brand ? modelLogos[brand] : undefined;
   const result = results[selected.id];
   const status = result?.status;
-  const tone = !status || status === "pending" ? "neutral" : status === "ok" ? "success" : "failure";
-  const StatusIcon = status === "ok" ? Check : status === "pending" ? LoaderCircle : X;
+  const tone = !status || status === "queued" || status === "pending" ? "neutral" : status === "ok" ? "success" : "failure";
+  const StatusIcon = status === "ok" ? Check : status === "pending" ? LoaderCircle : status === "queued" ? Clock : X;
   const name = info?.name || group.provider;
   const multipleModels = group.models.length > 1;
   const statusBadge = useRef<HTMLSpanElement>(null);
@@ -65,7 +97,11 @@ export function ProviderCard({ group, info, results, disabled, fingerprinting, o
   }, [selected.id, result]);
 
   return (
-    <m.article className="provider-card" aria-label={name} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <m.article className="provider-card" data-probing={status === "pending"} aria-label={name} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+        {status === "pending" && <svg className="probe-card-edge" aria-hidden="true" focusable="false">
+          <rect className="probe-card-edge-tail" x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="10" pathLength="100" />
+          <rect x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="10" pathLength="100" />
+        </svg>}
         <div className="provider-row">
           <div className="provider-summary">
           <span className="model-logo" aria-hidden={logo ? undefined : true}>
@@ -96,12 +132,13 @@ export function ProviderCard({ group, info, results, disabled, fingerprinting, o
             {"elapsedMs" in result && result.elapsedMs > 0 && <span className="latency">{result.elapsedMs.toLocaleString()}<small>ms</small></span>}
             <Dialog>
               <span className="probe-status" ref={statusBadge}>
-              <DialogTrigger render={<Button variant="outline" size="sm" />} data-tone={tone} aria-label={group.provider + "：" + resultLabel(result) + "，查看详情"}>
+              <DialogTrigger render={<Button variant="outline" size="sm" />} data-tone={tone} data-waiting={status === "queued" || status === "pending"} aria-label={group.provider + "：" + resultLabel(result) + "，查看详情"}>
+                {(status === "pending" || status === "queued") && <span className="probe-status-dot" data-active={status === "pending"} aria-hidden="true" />}
                 <StatusIcon data-icon="inline-start" className={status === "pending" ? "animate-spin" : undefined} />{resultLabel(result)}
               </DialogTrigger>
               </span>
-              <DialogContent><DialogHeader><DialogTitle>{name}</DialogTitle><DialogDescription>{selected.id}</DialogDescription></DialogHeader>
-                <dl className="result-detail"><div><dt>状态</dt><dd>{resultLabel(result)}</dd></div>{result && "detail" in result && <><div><dt>结果</dt><dd>{result.detail}</dd></div><div><dt>耗时</dt><dd>{result.elapsedMs} ms</dd></div><div><dt>HTTP</dt><dd>{result.httpStatus || "—"}</dd></div></>}</dl>
+              <DialogContent className="probe-result-dialog"><DialogHeader><DialogTitle>{name}</DialogTitle><DialogDescription>{selected.id}</DialogDescription></DialogHeader>
+                <ProbeResultDetails result={result} />
               </DialogContent>
             </Dialog>
           </div>}

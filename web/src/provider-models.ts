@@ -1,6 +1,6 @@
 import type { Model, ProbeResult } from "../../src/core.ts";
 
-export type DisplayResult = ProbeResult | { status: "pending" };
+export type DisplayResult = ProbeResult | { status: "queued" | "pending" };
 export type ProviderGroup = { provider: string; models: Model[]; selected: Model };
 
 export function groupModels(models: Model[], selections: Record<string, string>, provider = ""): ProviderGroup[] {
@@ -26,7 +26,7 @@ export function countProviderResults(groups: ProviderGroup[], results: Record<st
   for (const group of groups) {
     const status = results[group.selected.id]?.status;
     if (status === "ok") counts.success++;
-    else if (!status || status === "pending") counts.waiting++;
+    else if (!status || status === "queued" || status === "pending") counts.waiting++;
     else counts.failure++;
   }
   return counts;
@@ -35,7 +35,7 @@ export function countProviderResults(groups: ProviderGroup[], results: Record<st
 export function resultLabel(item?: DisplayResult): string {
   if (!item) return "未探测";
   const labels = {
-    pending: "探测中", ok: "通", empty: "空响应", http_error: "不通",
+    queued: "等待中", pending: "探测中", ok: "通", empty: "空响应", http_error: "不通",
     invalid_response: "响应异常", timeout: "超时", network_error: "不通",
   };
   return labels[item.status];

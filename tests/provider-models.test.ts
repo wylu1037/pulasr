@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countProviderResults, groupModels, type DisplayResult } from "../web/src/provider-models.ts";
+import { countProviderResults, groupModels, resultLabel, type DisplayResult } from "../web/src/provider-models.ts";
 
 const models = [
   { id: "a/first", provider: "a", name: "", owner: "a" },
@@ -27,7 +27,14 @@ test("provider selection filters by exact ID and limits the batch to that provid
   assert.equal(groupModels(catalog, {}, "").length, 3);
 });
 
-const result = (modelId: string, status: Exclude<DisplayResult["status"], "pending">): DisplayResult => ({ modelId, status, elapsedMs: 100, httpStatus: 200, detail: "test" });
+const result = (modelId: string, status: Exclude<DisplayResult["status"], "pending" | "queued">): DisplayResult => ({ modelId, status, elapsedMs: 100, httpStatus: 200, detail: "test" });
+
+test("queued and running cards both count as waiting with distinct labels", () => {
+  const results: Record<string, DisplayResult> = { "a/first": { status: "pending" }, "b/first": { status: "queued" } };
+  assert.deepEqual(countProviderResults(groupModels(models, {}), results), { success: 0, failure: 0, waiting: 2 });
+  assert.equal(resultLabel(results["a/first"]), "探测中");
+  assert.equal(resultLabel(results["b/first"]), "等待中");
+});
 
 test("toolbar counts retain other card results during a single-model retry", () => {
   const groups = groupModels(models, {});

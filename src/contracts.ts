@@ -4,10 +4,11 @@ import { z } from "zod";
 z.config({ jitless: true });
 
 export const DEFAULT_OPTIONS = { concurrency: 2, timeoutMs: 20_000 };
+export const MAX_PROBE_TIMEOUT_MS = 360_000;
 const concurrencyError = "并发数必须是 1–4 的整数";
-const timeoutError = "超时必须是 100–120000 毫秒的整数";
+const timeoutError = "超时必须是 100–360000 毫秒的整数";
 export const concurrencySchema = z.number({ error: concurrencyError }).int(concurrencyError).min(1, concurrencyError).max(4, concurrencyError);
-export const timeoutSchema = z.number({ error: timeoutError }).int(timeoutError).min(100, timeoutError).max(120_000, timeoutError);
+export const timeoutSchema = z.number({ error: timeoutError }).int(timeoutError).min(100, timeoutError).max(MAX_PROBE_TIMEOUT_MS, timeoutError);
 export const probeOptionsSchema = z.object({ concurrency: concurrencySchema, timeoutMs: timeoutSchema });
 export const probeRequestSchema = probeOptionsSchema.extend({
   concurrency: concurrencySchema.default(DEFAULT_OPTIONS.concurrency),
@@ -48,6 +49,11 @@ export type Catalog = z.infer<typeof catalogSchema>;
 export type MatchMode = z.infer<typeof matchModeSchema>;
 export type ProbeOptions = z.infer<typeof probeOptionsSchema>;
 export type ProbeResult = z.infer<typeof probeResultSchema>;
+export const probeEventSchema = z.union([
+  z.object({ type: z.literal("started"), modelId: z.string().min(1) }).strict(),
+  probeResultSchema,
+]);
+export type ProbeEvent = z.infer<typeof probeEventSchema>;
 export type ProviderInfo = z.infer<typeof providerInfoSchema>;
 export type Platform = z.infer<typeof platformSchema>;
 

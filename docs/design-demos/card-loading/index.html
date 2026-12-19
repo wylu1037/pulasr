@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>卡片探测 · 加载动效对比</title><link rel="icon" href="data:,"><link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <header class="preview-header"><div><p class="eyebrow">PULSAR / MOTION STUDY</p><h1>让等待有形状</h1><p class="intro">卡片探测 · 三种动效方向，保留当前信息布局与操作位置</p></div><span class="preview-badge">模拟请求 · 20 秒超时</span></header>
+  <nav aria-label="预览方案"><a href="index.html">纵向对比</a><a href="?scheme=a">A · 信号脉冲</a><a href="?scheme=b">B · 时间填充</a><a href="?scheme=c">C · 环游边框</a></nav>
+  <div class="preview-controls"><div><button type="button" data-restart>重新播放</button><button type="button" id="batch" aria-pressed="false">两张同时探测</button></div><button type="button" id="reduce" aria-pressed="false">减少动态效果</button></div>
+  <main>
+    <section data-variant="a"><header class="variant-heading"><div><span class="letter">A</span><h2>信号脉冲</h2></div><div class="simulation"><button type="button" data-finish="ok">模拟成功</button><button type="button" data-finish="error">模拟失败</button></div></header><div class="stage"></div><p class="tradeoff"><strong>将动效放进留白，视觉重心最均衡。</strong>三条柔和曲线穿过中心光点，短光束沿线流动。没有完成百分比，适合不确定的模型响应时间；窄卡隐藏中央图形，保留状态反馈。</p></section>
+    <section data-variant="b"><header class="variant-heading"><div><span class="letter">B</span><h2>时间填充</h2></div><div class="simulation"><button type="button" data-finish="ok">模拟成功</button><button type="button" data-finish="error">模拟失败</button></div></header><div class="stage"></div><p class="tradeoff"><strong>整卡慢慢填充，等待时长更直观。</strong>浅蓝底色按“已等待 / 超时上限”铺开，右侧标明等待秒数。提前返回就立即停止，不补满；它表示时间消耗，不能理解为任务完成进度。长超时下变化会较慢。</p></section>
+    <section data-variant="c"><header class="variant-heading"><div><span class="letter">C</span><h2>环游边框</h2><span class="recommended">已采用</span></div><div class="simulation"><button type="button" data-finish="ok">模拟成功</button><button type="button" data-finish="error">模拟失败</button></div></header><div class="stage"></div><p class="tradeoff"><strong>留白不动，轮廓传达状态。</strong>蓝色短光弧沿卡片边框循环，文本区域保持纯净。适合窄卡或多张同时探测；辨识度略弱，快速掠过时不如 A 醒目。</p></section>
+  </main>
+  <aside class="preview-note">等待中的卡片保持静止，实际开始请求后才播放。完成即停止动效并显示结果；减少动态效果时保留静态提示。演示不修改设置、不调用模型。</aside>
+  <script src="preview.js"></script>
+</body>
+</html>

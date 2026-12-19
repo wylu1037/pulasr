@@ -1,0 +1,32 @@
+.refinement main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1120px; gap: 24px; }
+.refinement .stage { min-height: 338px; align-content: center; }
+.refinement .letter { width: 30px; }
+.refinement .metrics dd { flex-wrap: wrap; }
+.refinement .metric-value { overflow-wrap: anywhere; }
+[data-refinement="compact"] .dialog { max-width: 420px; }
+[data-refinement="compact"] .result-body { margin-top: 20px; }
+[data-refinement="compact"] .result-summary { padding: 14px; }
+[data-refinement="compact"] .metrics { margin-top: 18px; padding-inline: 2px; }
+[data-refinement="compact"] .metric:last-child :is(dt, dd) { justify-content: flex-end; }
+[data-refinement="inline"] .dialog { max-width: 480px; }
+[data-refinement="inline"] .result-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 16px; border-radius: 8px; background: var(--wash); margin-top: 22px; }
+[data-refinement="inline"] .result-summary { padding: 0; gap: 10px; background: transparent; }
+[data-refinement="inline"] .status-icon { width: 32px; height: 32px; }
+[data-refinement="inline"] .status-icon svg { width: 18px; height: 18px; }
+[data-refinement="inline"] .metrics { display: flex; gap: 18px; margin: 0; padding: 0; align-self: center; }
+[data-refinement="inline"] .metric dt { font-size: 11px; gap: 4px; }
+[data-refinement="inline"] .metric dt svg { width: 12px; height: 12px; }
+[data-refinement="inline"] .metric dd { flex-direction: column; gap: 2px; margin-top: 6px; }
+[data-refinement="inline"] .metric-value { font-size: 20px; }
+[data-refinement="inline"] .metric-unit { font-size: 10px; }
+[data-refinement="inline"] .metric-empty { font-size: 13px; }
+[data-refinement="inline"] .result-body:not(:has(.metrics)) { grid-template-columns: minmax(0, 1fr); }
+.refinement[data-layout] main { display: block; max-width: 720px; }
+@media (max-width: 960px) { .refinement main { grid-template-columns: minmax(0, 1fr); max-width: 720px; } }
+@media (max-width: 540px) {
+  .refinement .stage { min-height: 0; }
+  [data-refinement="inline"] .result-body { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 14px 12px; }
+  [data-refinement="inline"] .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-refinement="inline"] .metric dd { flex-direction: row; align-items: baseline; gap: 4px; }
+  [data-refinement="inline"] .metric:last-child :is(dt, dd) { justify-content: flex-end; }
+}

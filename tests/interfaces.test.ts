@@ -67,7 +67,9 @@ test("CLI and Web agree on matching and probing against an offline local gateway
     assert.equal(requests.length, 0, "browsing and searching must not send inference requests");
     const probe = await exec(process.execPath, ["src/cli.ts", "probe", "alpha/test-model", "--json", "--config", configPath], { cwd: root });
     const webProbe = await fetch(webUrl + "/api/probe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modelIds: ["alpha/test-model", "beta/other-model", "gamma/third-model"] }) });
-    const items = (await webProbe.text()).trim().split("\n").map((line) => JSON.parse(line));
+    const events = (await webProbe.text()).trim().split("\n").map((line) => JSON.parse(line));
+    const items = events.filter((event) => event.type !== "started");
+    assert.deepEqual(events.filter((event) => event.type === "started").map((event) => event.modelId).sort(), ["alpha/test-model", "beta/other-model", "gamma/third-model"]);
     assert.equal(items.length, 3);
     assert.ok(items.every((item) => item.status === "ok"));
     const item = items.find((item) => item.modelId === "alpha/test-model");

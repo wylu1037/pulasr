@@ -12,7 +12,7 @@ import { ProbeProgress } from "./ProbeProgress";
 import { createProbeBatch, getProbeProgress, recordProbeResult, type ProbeBatch } from "./probe-progress";
 import { countProviderResults, groupModels, type DisplayResult } from "./provider-models";
 import { readJsonResponse } from "./response-json";
-import { parseProbeResult } from "./probe-result";
+import { parseProbeEvent } from "./probe-result";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -115,12 +115,16 @@ export function App() {
     if (probing.current || fingerprinting || !ids.length) return;
     probing.current = true; setBusy(true); setError(""); setBatch(createProbeBatch(ids));
     const received = new Set<string>();
-    setResults((previous) => ({ ...previous, ...Object.fromEntries(ids.map((id) => [id, { status: "pending" as const }])) }));
+    setResults((previous) => ({ ...previous, ...Object.fromEntries(ids.map((id) => [id, { status: "queued" as const }])) }));
     log("开始探测 " + ids.length + " 个模型");
     function receive(line: string) {
       if (!line.trim()) return;
-      const result = parseProbeResult(line);
+      const result = parseProbeEvent(line);
       if (!ids.includes(result.modelId) || received.has(result.modelId)) throw new Error("探测返回了不匹配的模型 ID");
+      if ("type" in result) {
+        setResults((previous) => ({ ...previous, [result.modelId]: { status: "pending" } }));
+        return;
+      }
       received.add(result.modelId);
       setResults((previous) => ({ ...previous, [result.modelId]: result }));
       setBatch((previous) => previous && recordProbeResult(previous, result));
@@ -210,10 +214,10 @@ export function App() {
         {(error || searchError) && <Alert variant="destructive"><TriangleAlert /><AlertTitle>操作未完成</AlertTitle><AlertDescription>{error || searchError}</AlertDescription></Alert>}
         <div className="result-toolbar">
           {batch && progress ? <ProbeProgress progress={progress} state={batch.state} /> : <p aria-live="polite">{loading ? "搜索中…" : groups.length + " 个服务商匹配"}</p>}
-          <div className="result-tools"><div className="result-counts" role="group" aria-label={"当前筛选列表，可用 " + success + "，失败 " + failure + "，未探测或探测中 " + waiting}>
+          <div className="result-tools"><div className="result-counts" role="group" aria-label={"当前筛选列表，可用 " + success + "，失败 " + failure + "，未探测、等待中或探测中 " + waiting}>
             <Tooltip><TooltipTrigger render={<span className="count-success" tabIndex={0} aria-label={"可用 " + success} />}><Check aria-hidden="true" />{success}</TooltipTrigger><TooltipContent>当前列表选中模型：可用</TooltipContent></Tooltip>
             <Tooltip><TooltipTrigger render={<span className="count-failure" tabIndex={0} aria-label={"失败 " + failure} />}><X aria-hidden="true" />{failure}</TooltipTrigger><TooltipContent>当前列表选中模型：失败，含超时与异常</TooltipContent></Tooltip>
-            <Tooltip><TooltipTrigger render={<span className="count-waiting" tabIndex={0} aria-label={"未探测或探测中 " + waiting} />}><Circle aria-hidden="true" />{waiting}</TooltipTrigger><TooltipContent>当前列表选中模型：未探测或探测中</TooltipContent></Tooltip>
+            <Tooltip><TooltipTrigger render={<span className="count-waiting" tabIndex={0} aria-label={"未探测、等待中或探测中 " + waiting} />}><Circle aria-hidden="true" />{waiting}</TooltipTrigger><TooltipContent>当前列表选中模型：未探测、等待中或探测中</TooltipContent></Tooltip>
           </div>
             <Tooltip><TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="刷新模型目录" onClick={refresh} disabled={occupied || loading} />}><RefreshCw /></TooltipTrigger><TooltipContent>刷新目录</TooltipContent></Tooltip>
             <ProbeSettings value={settings} disabled={occupied} onApply={setSettings} />

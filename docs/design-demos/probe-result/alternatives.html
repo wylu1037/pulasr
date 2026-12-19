@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>探测结果 · 新布局方向</title><link rel="icon" href="data:,">
+  <link rel="stylesheet" href="preview.css"><link rel="stylesheet" href="alternatives.css">
+</head>
+<body class="alternatives">
+  <header class="preview-heading"><div><p class="eyebrow">PULSAR / RESULT DETAILS</p><h1>重新安排这几条信息</h1><p class="intro">三列总览、纵向清单、就地浮层 · 三种新的布局方向</p></div><span class="preview-badge">交互样稿 · 不发送探测请求</span></header>
+  <nav aria-label="预览方案"><a href="alternatives.html">并排对比</a><a href="?layout=d">D · 三列总览</a><a href="?layout=e">E · 纵向清单</a><a href="?layout=f">F · 就地浮层</a></nav>
+  <div class="scenarios" role="group" aria-label="探测状态示例"><span>状态示例</span><button type="button" data-state="ok" aria-pressed="true">成功</button><button type="button" data-state="http" aria-pressed="false">HTTP 错误</button><button type="button" data-state="timeout" aria-pressed="false">超时</button><button type="button" data-state="network" aria-pressed="false">网络异常</button><button type="button" data-state="empty" aria-pressed="false">空响应</button><button type="button" data-state="invalid" aria-pressed="false">响应异常</button><button type="button" data-state="pending" aria-pressed="false">探测中</button><button type="button" data-state="queued" aria-pressed="false">等待中</button></div>
+  <main>
+    <section data-layout="d"><div class="variant-heading"><span class="letter">D</span><h2>三列总览</h2></div><div class="stage"></div><p class="tradeoff"><strong>横向空间各有用途。</strong>状态、耗时、HTTP 等宽排列，说明单独占满一行。适合一眼看全结果；多了三个小色块，视觉稍丰富。</p></section>
+    <section data-layout="e"><div class="variant-heading"><span class="letter">E</span><h2>纵向清单</h2><span class="recommended">已选 · D 式说明</span></div><div class="stage"></div><p class="tradeoff"><strong>像一张简洁的检查单。</strong>字段靠左、结果靠右，底部采用 D 的信息图标与无底色说明。适合逐项排查和长错误；视觉更克制，数字的强调较弱。</p></section>
+    <section data-layout="f"><div class="variant-heading"><span class="letter">F</span><h2>就地浮层</h2></div><div class="stage"></div><p class="tradeoff"><strong>详情跟着状态走。</strong>点击徽章，在附近展开小浮层，不遮住整个页面。适合频繁查看；长内容空间较少，也会暂时覆盖邻近卡片。</p></section>
+  </main>
+  <p class="preview-note">保留现有结果字段，不添加分割线或推测性诊断。样稿支持切换状态、关闭、重新打开和 Escape；F 还支持点击浮层外关闭。</p>
+  <script src="alternatives.js"></script>
+</body>
+</html>

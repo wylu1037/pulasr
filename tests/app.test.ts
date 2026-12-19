@@ -61,6 +61,7 @@ test("API rejects invalid requests before any inference and keeps JSON errors", 
     ["/api/probe", probe({ modelIds: Array(101).fill("a/first") }), 400],
     ["/api/probe", probe({ modelIds: ["a/first"], concurrency: 5 }), 400],
     ["/api/probe", probe({ modelIds: ["a/first"], timeoutMs: 0 }), 400],
+    ["/api/probe", probe({ modelIds: ["a/first"], timeoutMs: 360001 }), 400],
     ["/api/probe", probe({ modelIds: ["a/first"], concurrency: true }), 400],
     ["/api/probe", probe({ modelIds: ["a/first"], concurrency: "2" }), 400],
     ["/api/probe", probe({ modelIds: ["a/first"], timeoutMs: "20000" }), 400],
@@ -80,6 +81,17 @@ test("API rejects invalid requests before any inference and keeps JSON errors", 
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
   assert.equal(calls, 0);
+});
+
+test("probe API accepts the six-minute timeout with an offline response", async () => {
+  let calls = 0;
+  const app = createApp(config, models, async () => { calls++; return success(); });
+  const response = await request(app, "/api/probe", probe({ modelIds: ["a/first"], timeoutMs: 360000 }));
+  assert.equal(response.status, 200);
+  const events = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+  assert.deepEqual(events[0], { type: "started", modelId: "a/first" });
+  assert.equal(events[1].status, "ok");
+  assert.equal(calls, 1);
 });
 
 test("probe validation reports field names without echoing the submitted payload", async () => {
@@ -124,6 +136,10 @@ test("probe streams each result immediately and blocks overlapping batches", asy
   assert.equal(response.headers.get("content-type"), "application/x-ndjson; charset=utf-8");
   const reader = response.body!.getReader();
   try {
+    for (const modelId of ["a/first", "b/second"]) {
+      const started = await reader.read();
+      assert.deepEqual(JSON.parse(new TextDecoder().decode(started.value)), { type: "started", modelId });
+    }
     const first = await reader.read();
     assert.equal(JSON.parse(new TextDecoder().decode(first.value)).modelId, "a/first");
     assert.equal(JSON.parse(new TextDecoder().decode(first.value)).status, "ok");
@@ -137,6 +153,32 @@ test("probe streams each result immediately and blocks overlapping batches", asy
     const next = await request(app, "/api/probe", probe({ modelIds: ["a/first"] }));
     assert.equal(next.status, 200);
     await next.text();
+  } finally { release(); reader.releaseLock(); }
+});
+
+test("queued probes only emit started when a worker is available", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const requested: string[] = [];
+  const app = createApp(config, models, async (_url, init) => {
+    const model = JSON.parse(String(init.body)).model;
+    requested.push(model);
+    if (model === "a/first") await gate;
+    return success();
+  });
+  const response = await request(app, "/api/probe", probe({ modelIds: ["a/first", "b/second"], concurrency: 1 }));
+  const reader = response.body!.getReader();
+  const read = async () => JSON.parse(new TextDecoder().decode((await reader.read()).value));
+  try {
+    assert.deepEqual(await read(), { type: "started", modelId: "a/first" });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(requested, ["a/first"]);
+    release();
+    assert.equal((await read()).status, "ok");
+    assert.deepEqual(await read(), { type: "started", modelId: "b/second" });
+    assert.equal((await read()).status, "ok");
+    assert.equal((await reader.read()).done, true);
+    assert.deepEqual(requested, ["a/first", "b/second"]);
   } finally { release(); reader.releaseLock(); }
 });
 

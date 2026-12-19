@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>探测结果 · A 方案留白调整</title><link rel="icon" href="data:,">
+  <link rel="stylesheet" href="preview.css"><link rel="stylesheet" href="refinement.css">
+</head>
+<body class="refinement">
+  <header class="preview-heading"><div><p class="eyebrow">PULSAR / RESULT DETAILS</p><h1>A 方案 · 收紧右侧留白</h1><p class="intro">保留浅色结果摘要，比较两种更紧凑的布局。</p></div><span class="preview-badge">静态样稿 · 不发送探测请求</span></header>
+  <nav aria-label="预览方案"><a href="refinement.html">并排对比</a><a href="refinement.html?layout=compact">A1 · 收窄对齐</a><a href="refinement.html?layout=inline">A2 · 横向合并</a></nav>
+  <div class="scenarios" role="group" aria-label="探测状态示例"><span>状态示例</span><button type="button" data-state="ok" aria-pressed="true">成功</button><button type="button" data-state="http" aria-pressed="false">HTTP 错误</button><button type="button" data-state="timeout" aria-pressed="false">超时</button><button type="button" data-state="network" aria-pressed="false">网络异常</button><button type="button" data-state="empty" aria-pressed="false">空响应</button><button type="button" data-state="invalid" aria-pressed="false">响应异常</button><button type="button" data-state="pending" aria-pressed="false">探测中</button><button type="button" data-state="queued" aria-pressed="false">等待中</button></div>
+  <main>
+    <section data-variant="a" data-refinement="compact"><div class="variant-heading"><span class="letter">A1</span><h2>收窄对齐</h2><span class="recommended">推荐</span></div><div class="stage"></div><p class="tradeoff"><strong>保留原有阅读顺序。</strong>宽度收至 420px，耗时靠左、HTTP 靠右，摘要随之收紧。成功与长错误都适用；仍然保留上下两层，高度变化较小。</p></section>
+    <section data-variant="a" data-refinement="inline"><div class="variant-heading"><span class="letter">A2</span><h2>横向合并</h2></div><div class="stage"></div><p class="tradeoff"><strong>一行容纳结论与指标。</strong>状态在左、耗时和 HTTP 在右，共用浅色区域，弹窗更矮。适合短结果快速查看；长错误的阅读区域较窄，手机上恢复上下排列。</p></section>
+  </main>
+  <p class="preview-note">两版均不添加分割线，保留完整模型 ID 和结果说明；未收到 HTTP 时明确标注，等待和探测中隐藏指标。</p>
+  <script src="preview.js"></script>
+  <script>
+    const layout = new URLSearchParams(location.search).get('layout');
+    if (['compact', 'inline'].includes(layout)) {
+      document.body.dataset.layout = layout;
+      document.querySelectorAll('[data-refinement]').forEach(section => { section.hidden = section.dataset.refinement !== layout; });
+      document.querySelectorAll('nav a').forEach((link, index) => {
+        if (index === ['compact', 'inline'].indexOf(layout) + 1) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+    }
+  </script>
+</body>
+</html>
