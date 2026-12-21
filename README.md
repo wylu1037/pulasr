@@ -11,16 +11,16 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Pulsar is a local tool for searching model catalogs and checking model connectivity through a web interface or CLI. It reuses the Magpie provider in your Pi configuration, including model-specific API and compatibility settings.
+Pulsar is a local tool for searching model catalogs and checking model connectivity through a web interface. It reuses the Magpie provider in your Pi configuration, including model-specific API and compatibility settings.
 
-[Quick start](#-quick-start) · [CLI](#-cli) · [Configuration](#-configuration) · [Development](#-development)
+[Quick start](#-quick-start) · [Web interface](#-web-interface) · [Configuration](#-configuration) · [Development](#-development)
 
 ## ✨ Features
 
 - **Flexible search** — Filter by provider, model ID, or name with exact, normalized, and substring matching.
 - **Individual and batch probes** — Check one model or a filtered selection with configurable concurrency and timeouts.
 - **Pi-compatible requests** — Use OpenAI Completions, OpenAI Responses, or Anthropic Messages according to your model configuration.
-- **Live results** — Review per-model status, elapsed time, batch progress, and session logs in the web interface, or export CLI results as JSON.
+- **Live results** — Review per-model status, elapsed time, batch progress, and session logs in the web interface.
 - **Local operation** — Run the web service on localhost while keeping API credentials on the server.
 
 ## 🚀 Quick start
@@ -61,7 +61,7 @@ pnpm run web --port 4331 --config /path/to/models.json
 
 ### Standalone binary and global command
 
-The build machine also needs Bun installed; pnpm continues to manage dependencies. These commands produce a single executable for the current OS and CPU architecture, including the runtime, web assets, Pi request dependencies, and lmfpd detection code and reference data.
+The build machine also needs Bun **1.5.0+**; pnpm continues to manage dependencies. These commands use the experimental Bun `--trim` option to remove unused runtime APIs and produce a single executable for the current OS and CPU architecture, including the runtime, web assets, Pi request dependencies, and fingerprint SDK. Reference data is downloaded on demand through the SDK and is not embedded.
 
 ```sh
 pnpm run build:binary
@@ -87,31 +87,13 @@ pulsar --config /path/to/models.json
 pulsar --help
 ```
 
-The server listens on `127.0.0.1:4321` by default; press Ctrl+C in the terminal to stop it. Closing the browser leaves the server running. An occupied port causes startup to fail with a message. Local `.env` and Bun configuration files are not loaded automatically; provide credential environment variables through the shell. The existing `models`, `probe`, and `web` subcommands remain available.
+The server listens on `127.0.0.1:4321` by default; press Ctrl+C in the terminal to stop it. Closing the browser leaves the server running. An occupied port causes startup to fail with a message. Local `.env` and Bun configuration files are not loaded automatically; provide credential environment variables through the shell. Model search, probes, and fingerprint checks are performed in the web interface. The launcher accepts only startup options; use `pulsar --help` to list them. Startup messages, help, and startup errors are in English.
 
 Use `PULSAR_INSTALL_DIR=/absolute/path pnpm run install:binary` for a different installation directory and add it to PATH. To upgrade, rebuild, test, install, and restart Pulsar. To uninstall, delete the installed executable. Installation and binary tests never build implicitly; the regular test suite skips the binary integration test when no artifact exists.
 
-## 💻 CLI
+The first fingerprint check downloads reference data through `lmfpd-sdk` and caches it locally; opening the page and ordinary connectivity probes do not trigger this download. On macOS the default cache is `~/Library/Caches/lmfpd/data.bin`. Existing data is used immediately. Loading a cache last checked more than 24 hours ago triggers a background update, which subsequent checks pick up. A failed refresh keeps the existing cache usable; an initial download fails if all sources are unavailable. Compatible data updates need no rebuild; unsupported data formats require upgrading Pulsar. [Fingerprint documentation](docs/fingerprint.md)
 
-### Search models
-
-```sh
-node src/cli.ts models --search gpt --match contains
-node src/cli.ts models --search 'gpt 6' --match normalized-contains --json
-node src/cli.ts models --provider provider-id
-```
-
-### Run probes
-
-Replace `provider/model-id` with an ID returned by the model catalog. Each probe sends a real inference request.
-
-```sh
-node src/cli.ts probe provider/model-id
-node src/cli.ts probe provider/model-id --timeout 30000 --json
-node src/cli.ts probe --all --search gpt --match contains --concurrency 2
-```
-
-Use `--config /path/to/models.json` with any command to select a different Pi configuration. Run `node src/cli.ts --help` for the command reference. Probe commands exit with status `1` if any result fails.
+## 💻 Web interface
 
 ### Matching
 
@@ -124,7 +106,7 @@ Matching is case-insensitive and checks the full model ID, the ID after its firs
 | `contains` | Substring match |
 | `normalized-contains` | Substring match after normalization |
 
-The CLI defaults to `strict`. The web interface defaults to `normalized-contains` and groups matching models by provider. Its bulk action probes the selected model on each card, up to 100 models per batch. CLI `probe --all` probes every matching model. The web catalog excludes the `auto` provider.
+The web interface defaults to `normalized-contains` and groups matching models by provider. Its bulk action probes the selected model on each card, up to 100 models per batch. The web catalog excludes the `auto` provider.
 
 ## 🔧 Configuration
 
@@ -152,7 +134,7 @@ Probes use the pinned `@earendil-works/pi-ai@1.10.0` SDK to construct requests a
 | Option | Default | Range |
 | --- | --- | --- |
 | Concurrency | 2 | 1–4 |
-| Timeout | 20 seconds | 100–360,000 ms in the CLI and API |
+| Timeout | 20 seconds | 100–360,000 ms in the API |
 
 Web settings accept timeouts of 1–360 seconds (up to 6 minutes), with up to three decimal places. The timeout covers the request and the complete response stream. A successful result requires a completed stream containing text or thinking content. Results distinguish success, empty output, HTTP errors, malformed or incomplete responses, timeouts, and network errors.
 
@@ -179,7 +161,7 @@ Development hot reload recreates server state, so let an active batch finish bef
 
 | Path | Purpose |
 | --- | --- |
-| `src/` | CLI, Hono API, Pi configuration, and shared probe logic |
+| `src/` | Web launcher, Hono API, Pi configuration, and shared probe logic |
 | `web/src/` | React interface and UI components |
 | `tests/` | Offline unit and integration tests |
 | `docs/` | Design notes, static previews, and asset attribution |

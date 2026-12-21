@@ -16,7 +16,7 @@ const WEB_DIRECTORY = fileURLToPath(new URL("../dist/web", import.meta.url));
 
 export function createWebServer(config: MagpieConfig, initialModels: Model[], fetcher: Fetcher = fetch, directory = WEB_DIRECTORY) {
   const index = embedded.web?.["/"] ?? join(directory, "index.html");
-  if (!existsSync(index)) throw new Error("缺少前端构建产物；请先运行 pnpm build，开发时使用 pnpm dev");
+  if (!existsSync(index)) throw new Error("Web assets not found. Run pnpm build first, or use pnpm dev for development.");
   const app = createApp(config, initialModels, fetcher);
   // Read embedded files directly: the Node stream adapter cannot stream Bun virtual files.
   const serveEmbedded: MiddlewareHandler = async (c, next) => {

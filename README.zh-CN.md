@@ -11,16 +11,16 @@
 
 [English](README.md) | 简体中文
 
-Pulsar 是一个本地模型搜索与连通性探测工具，提供 Web 界面和 CLI。它复用 Pi 配置中的 Magpie 服务商，包括模型级 API 与兼容性设置。
+Pulsar 是一个本地模型搜索与连通性探测工具，通过 Web 界面操作。它复用 Pi 配置中的 Magpie 服务商，包括模型级 API 与兼容性设置。
 
-[快速开始](#-快速开始) · [CLI](#-cli) · [配置](#-配置) · [开发](#-开发)
+[快速开始](#-快速开始) · [网页功能](#-网页功能) · [配置](#-配置) · [开发](#-开发)
 
 ## ✨ 功能
 
 - **灵活搜索** — 按服务商、模型 ID 或名称筛选，支持精确、归一化及子串匹配。
 - **单个与批量探测** — 检查单个模型或筛选后的模型，支持设置并发数和超时。
 - **兼容 Pi 请求配置** — 根据模型配置选择 OpenAI Completions、OpenAI Responses 或 Anthropic Messages。
-- **实时结果** — 在 Web 界面查看模型状态、耗时、批次进度与会话日志，也可通过 CLI 导出 JSON。
+- **实时结果** — 在 Web 界面查看模型状态、耗时、批次进度与会话日志。
 - **本地运行** — Web 服务监听本机地址，API 凭据保留在服务端。
 
 ## 🚀 快速开始
@@ -61,7 +61,7 @@ pnpm run web --port 4331 --config /path/to/models.json
 
 ### 独立二进制与全局命令
 
-构建机额外需要安装 Bun；依赖仍由 pnpm 管理。以下命令为当前操作系统和 CPU 架构生成单个可执行文件，内含运行时、Web 资源、Pi 请求依赖，以及 lmfpd 检测代码和参考数据。
+构建机额外需要安装 Bun **1.5.0+**；依赖仍由 pnpm 管理。以下命令使用 Bun 的实验性 `--trim` 裁剪未使用的运行时 API，为当前操作系统和 CPU 架构生成单个可执行文件，内含运行时、Web 资源、Pi 请求依赖和指纹检测 SDK。指纹参考数据通过 SDK 按需下载，不嵌入二进制。
 
 ```sh
 pnpm run build:binary
@@ -87,31 +87,13 @@ pulsar --config /path/to/models.json
 pulsar --help
 ```
 
-服务默认监听 `127.0.0.1:4321`，终端按 Ctrl+C 停止。浏览器关闭后服务仍运行；端口被占用时退出并提示。当前目录中的 `.env` 和 Bun 配置不会自动加载；凭据环境变量需由终端提供。原有 `models`、`probe`、`web` 子命令仍可使用。
+服务默认监听 `127.0.0.1:4321`，终端按 Ctrl+C 停止。浏览器关闭后服务仍运行；端口被占用时退出并提示。当前目录中的 `.env` 和 Bun 配置不会自动加载；凭据环境变量需由终端提供。模型搜索、探测和指纹检查均在网页内操作。启动器只接受启动选项，可通过 `pulsar --help` 查看。终端的启动信息、帮助和启动错误均为英文。
 
 可通过 `PULSAR_INSTALL_DIR=/absolute/path pnpm run install:binary` 更改安装目录，并将该目录加入 PATH。升级时重新构建、测试和安装，然后重启 Pulsar；卸载时删除已安装的可执行文件。安装和二进制测试不会隐式构建；没有构建产物时，常规测试会跳过二进制集成测试。
 
-## 💻 CLI
+首次点击指纹检查时，`lmfpd-sdk` 自动下载参考数据并缓存在本机；打开页面和普通连通性探测不会触发下载。macOS 默认缓存为 `~/Library/Caches/lmfpd/data.bin`。已有缓存时立即使用，距上次检查超过 24 小时则在加载时后台检查更新，新数据在后续检查中生效。更新失败仍可使用旧缓存；首次使用且所有数据源不可用时，指纹检查会提示加载失败。普通数据更新无需重新打包，SDK 不支持的新数据格式则需要升级 Pulsar。[指纹检查说明](docs/fingerprint.md)
 
-### 搜索模型
-
-```sh
-node src/cli.ts models --search gpt --match contains
-node src/cli.ts models --search 'gpt 6' --match normalized-contains --json
-node src/cli.ts models --provider provider-id
-```
-
-### 执行探测
-
-将 `provider/model-id` 替换为模型目录返回的 ID。每次探测都会发送真实推理请求。
-
-```sh
-node src/cli.ts probe provider/model-id
-node src/cli.ts probe provider/model-id --timeout 30000 --json
-node src/cli.ts probe --all --search gpt --match contains --concurrency 2
-```
-
-所有命令均可通过 `--config /path/to/models.json` 指定其他 Pi 配置。运行 `node src/cli.ts --help` 查看命令说明。任一模型探测失败时，探测命令的退出码为 `1`。
+## 💻 网页功能
 
 ### 匹配方式
 
@@ -124,7 +106,7 @@ node src/cli.ts probe --all --search gpt --match contains --concurrency 2
 | `contains` | 子串匹配 |
 | `normalized-contains` | 归一化后子串匹配 |
 
-CLI 默认使用 `strict`。Web 界面默认使用 `normalized-contains`，并按服务商分组。网页批量探测每张卡片当前选中的模型，每批最多 100 个。CLI 的 `probe --all` 探测筛选后的全部模型。Web 目录会排除 `auto` 服务商。
+Web 界面默认使用 `normalized-contains`，并按服务商分组。网页批量探测每张卡片当前选中的模型，每批最多 100 个。Web 目录会排除 `auto` 服务商。
 
 ## 🔧 配置
 
@@ -152,7 +134,7 @@ PULSAR_CONFIG=/path/to/models.json pnpm dev
 | 选项 | 默认值 | 范围 |
 | --- | --- | --- |
 | 并发数 | 2 | 1–4 |
-| 超时 | 20 秒 | CLI 和 API 支持 100–360,000 毫秒 |
+| 超时 | 20 秒 | API 支持 100–360,000 毫秒 |
 
 网页设置支持 1–360 秒（最长 6 分钟）超时，最多保留三位小数。超时覆盖请求发出至完整响应流读取结束。成功结果要求响应流完整结束，并包含文本或思考内容。结果区分成功、空输出、HTTP 错误、格式异常或流中断、超时和网络错误。
 
@@ -179,7 +161,7 @@ pnpm run check
 
 | 路径 | 用途 |
 | --- | --- |
-| `src/` | CLI、Hono API、Pi 配置和共享探测逻辑 |
+| `src/` | Web 启动器、Hono API、Pi 配置和共享探测逻辑 |
 | `web/src/` | React 界面和 UI 组件 |
 | `tests/` | 离线单元测试和集成测试 |
 | `docs/` | 设计说明、静态预览及素材来源 |

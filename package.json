@@ -6,8 +6,8 @@
   "packageManager": "pnpm@12.28.0",
   "engines": { "node": ">=24" },
   "scripts": {
-    "start": "node src/cli.ts",
-    "web": "node src/cli.ts web",
+    "start": "node src/main.ts",
+    "web": "node src/main.ts",
     "dev": "vite",
     "test": "node --test tests/*.test.ts",
     "check": "tsc --noEmit",
@@ -30,7 +30,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "hono": "^4.13.27",
-    "lmfpd": "0.0.1797620751605",
+    "lmfpd-sdk": "0.4.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -47,7 +47,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "react-devtools-core": "^8.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"

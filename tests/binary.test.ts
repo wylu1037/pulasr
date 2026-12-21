@@ -9,6 +9,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { anthropicBody, completionBody, responsesBody } from "./fixtures/pi-streams.ts";
+import { writeFingerprintCache } from "./fixtures/fingerprint-data.ts";
 
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -37,7 +38,15 @@ async function start(binary: string, args: string[], cwd: string, env: NodeJS.Pr
       let output = "";
       child.stdout.on("data", (data) => {
         output += data;
-        if (output.includes("Ctrl+C")) { clearTimeout(timer); resolve(); }
+        if (output.includes("Press Ctrl+C to stop.")) {
+          clearTimeout(timer);
+          try {
+            assert.match(output, /🚀 Pulsar is ready/);
+            assert.match(output, /🌐 Local: http:\/\/127\.0\.0\.1:/);
+            assert.doesNotMatch(output, /\p{Script=Han}/u);
+            resolve();
+          } catch (error) { reject(error); }
+        }
       });
       child.stderr.on("data", (data) => { output += data; });
       child.once("error", (error) => { clearTimeout(timer); reject(error); });
@@ -106,13 +115,16 @@ test("standalone binary serves embedded assets, probes and fingerprints without 
       await writeFile(opener, '#!/bin/sh\nprintf "%s\\n" "$@" >> "$PULSAR_OPEN_LOG"\n');
       await chmod(opener, 0o755);
     }
-    const env = { PATH: bin, SYSTEMROOT: process.env.SYSTEMROOT, PULSAR_OPEN_LOG: opened };
+    const cacheRoot = join(directory, "cache");
+    await writeFingerprintCache(join(cacheRoot, "lmfpd/data.bin"));
+    const env = { PATH: bin, SYSTEMROOT: process.env.SYSTEMROOT, PULSAR_OPEN_LOG: opened, XDG_CACHE_HOME: cacheRoot };
     const options = { cwd: directory, env, timeout: 10_000 };
     assert.match((await exec(binary, ["--help"], options)).stdout, /--no-open/);
-    await assert.rejects(exec(binary, ["--port", "0"], options), /端口/);
-    await assert.rejects(exec(binary, ["unknown"], options), /未知命令/);
-    const catalog = await exec(binary, ["models", "--json", "--config", config], options);
-    assert.deepEqual(JSON.parse(catalog.stdout).map((item: { id: string }) => item.id), models);
+    await assert.rejects(exec(binary, ["--port", "0"], options), /Port must be/);
+    await assert.rejects(exec(binary, ["unknown"], options), /Unknown arguments/);
+    for (const command of ["models", "probe", "web"]) {
+      await assert.rejects(exec(binary, [command, "--config", config], options), /Unknown arguments/);
+    }
     const freePort = createServer();
     const port = await listen(freePort);
     await new Promise<void>((resolve) => freePort.close(() => resolve()));
@@ -156,7 +168,8 @@ test("standalone binary serves embedded assets, probes and fingerprints without 
       const report = await result.json();
       assert.equal(result.status, 200, JSON.stringify(report));
       assert.equal(report.samples, 3);
-      assert.equal(report.candidates.length, 5, "the embedded reference bank and detector must be available");
+      assert.equal(report.candidates.length, 5, "the SDK must read the independent data cache");
+      assert.equal(report.candidates[0].model, "fixture-0");
     }
     assert.equal(requests.length, 12);
     rejectRequests = true;
@@ -165,7 +178,7 @@ test("standalone binary serves embedded assets, probes and fingerprints without 
     });
     assert.equal(failure.status, 502);
     assert.doesNotMatch(await failure.text(), /offline-secret|private-upstream-body/);
-    await assert.rejects(exec(binary, args, options), /Web 启动失败/);
+    await assert.rejects(exec(binary, args, options), /Unable to start Pulsar/);
     assert.equal(existsSync(opened), false, "a port conflict must not open the browser");
     await stop(children[0]);
     if (process.platform !== "win32") {

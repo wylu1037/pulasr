@@ -1,2 +1,4 @@
 minimumReleaseAgeExclude:
-  - lmfpd@0.0.1797620751605
+  - lmfpd-sdk@0.4.0
+allowBuilds:
+  protobufjs: false
