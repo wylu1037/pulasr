@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>探测中文字 · Shimmer 对比</title><link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../card-loading/preview.css">
+  <link rel="stylesheet" href="../../../web/src/probe-shimmer.css">
+  <style>
+    :root { --muted-foreground: #6c737d; --foreground: #24272b; }
+    body { max-width: 1000px; margin: auto; }
+    .preview-controls { margin-top: 24px; }
+    .card-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .status { border: 1px solid #e1e4e8; color: var(--muted-foreground); background: white !important; }
+    .status-dot { flex: none; }
+    .card[data-state="queued"] .status-dot { background: #b5becb; }
+    .card[data-state="ok"] .status { color: var(--success); }
+    .card[data-state="ok"] .status-dot { background: var(--success); }
+    .model { opacity: .5; }
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      .variant-b .probe-status-label[data-probing="true"] { background-image: linear-gradient(100deg, #788596 35%, #376bd6 50%, #788596 65%); animation-duration: 1.6s; }
+    }
+    @container (max-width: 620px) { .card-row { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="preview-header"><div><p class="eyebrow">PULSAR / TEXT SHIMMER</p><h1>探测中，文字轻轻扫过一道光</h1><p class="intro">两种节奏，均保留文字位置与原有状态圆点。</p></div></header>
+  <div class="preview-controls"><div><button type="button" data-state="active">探测中</button><button type="button" data-state="queued">等待中</button><button type="button" data-state="ok">模拟完成</button></div><span class="preview-badge">本地演示 · 不发送请求</span></div>
+  <main>
+    <section><header class="variant-heading"><div><span class="letter">A</span><h2>柔和灰阶 · 2.4 秒</h2><span class="recommended">当前采用</span></div></header>
+      <div class="stage"><article class="card" data-state="active"><div class="card-row">
+        <div class="identity"><span class="logo"><img src="../../../web/src/assets/model-logos/openai.svg" alt="OpenAI"></span><div class="info"><div class="provider"><h3>Omni</h3><span class="domain">sub.omniai.cc</span></div><span class="model">gpt-6-astra</span></div></div>
+        <div class="controls"><span class="status"><span class="status-dot" aria-hidden="true"></span><span class="probe-status-label" data-probing="true">探测中</span></span></div>
+      </div></article></div>
+      <p class="tradeoff"><strong>更接近 Thinking 的克制感。</strong>灰阶亮度沿文字从左向右变化，每轮留有短暂停顿；适合与现有边框动画同时出现、多卡长时间等待。变化较轻，快速扫视时不如 B 醒目。</p>
+    </section>
+    <section class="variant-b"><header class="variant-heading"><div><span class="letter">B</span><h2>蓝色扫光 · 1.6 秒</h2></div></header>
+      <div class="stage"><article class="card" data-state="active"><div class="card-row">
+        <div class="identity"><span class="logo"><img src="../../../web/src/assets/model-logos/openai.svg" alt="OpenAI"></span><div class="info"><div class="provider"><h3>Omni</h3><span class="domain">sub.omniai.cc</span></div><span class="model">gpt-6-astra</span></div></div>
+        <div class="controls"><span class="status"><span class="status-dot" aria-hidden="true"></span><span class="probe-status-label" data-probing="true">探测中</span></span></div>
+      </div></article></div>
+      <p class="tradeoff"><strong>更容易看见正在工作。</strong>扫光带使用界面蓝色，循环更快；适合单卡强调状态。多张同时探测时会更抢眼，也更容易与环游边框争夺注意力。</p>
+    </section>
+  </main>
+  <aside class="preview-note">等待中、探测结束以及系统开启“减少动态效果”时，显示静态文字。A 直接复用正式界面的扫光样式。</aside>
+  <script>
+    document.querySelectorAll('button[data-state]').forEach(button => button.addEventListener('click', () => {
+      const state = button.dataset.state;
+      document.querySelectorAll('.card').forEach(card => { card.dataset.state = state; });
+      document.querySelectorAll('.probe-status-label').forEach(label => { label.dataset.probing = String(state === 'active'); label.textContent = state === 'active' ? '探测中' : state === 'queued' ? '等待中' : '通'; });
+    }));
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { detectPlatform, identifyPlatform, loadProviderInfo, parseProviderInfo } from "../src/provider-info.ts";
+import { detectPlatform, enrichProviderPlatforms, identifyPlatform, loadProviderInfo, parseProviderInfo } from "../src/provider-info.ts";
 
 test("provider metadata allows only display fields and sanitized origins, never secrets or API dialects", () => {
   const info = parseProviderInfo({ providers: [
@@ -43,6 +43,28 @@ test("public platform lookup sends no credentials, disallows redirects and fails
 
 test("remote and alternate local gateways are not enriched with this machine's Magpie data", async () => {
   for (const baseUrl of ["https://magpie.example/v1", "http://127.0.0.1:9999/v1"]) {
-    assert.deepEqual(await loadProviderInfo({ baseUrl, headers: { authorization: "secret" } }, ["alpha"], async () => { throw new Error("must not fetch"); }), []);
+    assert.deepEqual(await loadProviderInfo({ baseUrl, headers: { authorization: "secret" } }, ["alpha"]), []);
   }
+});
+
+test("platform enrichment deduplicates websites and preserves names when a website fails", async () => {
+  const providers = [
+    { id: "a", name: "Alpha", enabled: true, website: "https://shared.example" },
+    { id: "b", name: "Beta", enabled: true, website: "https://shared.example" },
+    { id: "c", name: "Offline", enabled: true, website: "https://offline.example" },
+    { id: "d", name: "No website", enabled: true },
+  ];
+  const urls: string[] = [];
+  const enriched = await enrichProviderPlatforms(providers, async (url) => {
+    urls.push(url);
+    if (url === "https://offline.example/") throw new Error("offline");
+    return new Response("<head><title>Sub2API</title></head>", { headers: { "content-type": "text/html" } });
+  });
+  assert.deepEqual(urls.sort(), ["https://offline.example/", "https://shared.example/"]);
+  assert.deepEqual(enriched, [
+    { ...providers[0], platform: "sub2api" },
+    { ...providers[1], platform: "sub2api" },
+    providers[2], providers[3],
+  ]);
+  assert.ok(providers.every((provider) => !("platform" in provider)));
 });

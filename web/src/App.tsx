@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -33,6 +34,7 @@ async function requestJson<T>(path: string, schema: z.ZodType<T>, init?: Request
 export function App() {
   const [catalog, setCatalog] = useState<Catalog>({ models: [], total: 0, providers: [] });
   const [providerInfo, setProviderInfo] = useState<ProviderInfo[]>([]);
+  const [providerInfoLoading, setProviderInfoLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [normalized, setNormalized] = useState(true);
   const [contains, setContains] = useState(true);
@@ -83,10 +85,17 @@ export function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setProviderInfo([]);
+    setProviderInfoLoading(true);
     requestJson("/api/providers", providersSchema, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setProviderInfo(data.providers); })
-      .catch(() => { /* Provider metadata is optional; model search remains available. */ });
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setProviderInfo(data.providers);
+        setProviderInfoLoading(false);
+        return requestJson("/api/providers?include=platform", providersSchema, { signal: controller.signal })
+          .then((enriched) => { if (!controller.signal.aborted) setProviderInfo(enriched.providers); });
+      })
+      .catch(() => { /* Provider metadata is optional; model search remains available. */ })
+      .finally(() => { if (!controller.signal.aborted) setProviderInfoLoading(false); });
     return () => controller.abort();
   }, [revision]);
 
@@ -163,9 +172,10 @@ export function App() {
   }
 
   const metadata = new Map(providerInfo.map((provider) => [provider.id, provider]));
-  const providerItems = [{ value: "", label: "全部服务商" }, ...catalog.providers.map((id) => {
+  const providerItems = [{ value: "", label: "全部服务商", loading: false }, ...catalog.providers.map((id) => {
     const name = metadata.get(id)?.name;
-    return { value: id, label: name || id };
+    const loading = providerInfoLoading && !metadata.has(id);
+    return { value: id, label: loading ? "" : name || id, loading };
   })];
   const groups = groupModels(catalog.models, selections, providerFilter);
   const matchHint = normalized ? (contains ? "忽略分隔符，支持局部搜索" : "忽略分隔符，完整匹配") : (contains ? "保留分隔符，支持局部搜索" : "完整匹配模型名称或 ID");
@@ -180,8 +190,12 @@ export function App() {
         <FieldGroup className="search-toolbar">
           <Field className="provider-filter"><FieldLabel className="sr-only" htmlFor="provider-filter">过滤服务商</FieldLabel>
             <Select items={providerItems} value={providerFilter} onValueChange={(value) => { if (value !== null) setProviderFilter(value); }}>
-              <SelectTrigger id="provider-filter"><SelectValue /></SelectTrigger>
-              <SelectContent>{providerItems.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+              <SelectTrigger id="provider-filter" aria-busy={providerInfoLoading}>
+                {providerFilter && providerInfoLoading && !metadata.has(providerFilter) ? <Skeleton className="h-5 w-28 max-w-full" aria-label="正在读取服务商名称" /> : <SelectValue />}
+              </SelectTrigger>
+              <SelectContent aria-busy={providerInfoLoading}>{providerItems.map((item, index) => <SelectItem key={item.value} value={item.value} className="data-disabled:opacity-100" disabled={item.loading} aria-label={item.loading ? "正在读取服务商名称" : undefined}>
+                {item.loading ? <Skeleton className="h-5" style={{ width: [112, 80, 128, 96, 104, 88][(index - 1) % 6] }} aria-hidden="true" /> : item.label}
+              </SelectItem>)}</SelectContent>
             </Select>
           </Field>
           <Field className="model-search">

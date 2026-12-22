@@ -51,6 +51,66 @@ test("Web search defaults to normalized partial names and IDs while keeping exac
   assert.deepEqual(await search({ q: "---" }), []);
 });
 
+test("provider names are available while platform detection is pending and both responses are cached", async () => {
+  const providers = [{ id: "a", name: "Alpha", enabled: true, website: "https://relay.example" }];
+  let reads = 0;
+  let lookups = 0;
+  let release!: () => void;
+  let started!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  const lookupStarted = new Promise<void>((resolve) => { started = resolve; });
+  const app = createApp(config, models, async () => {
+    lookups++; started();
+    await pending;
+    return new Response("<head><title>New API</title></head>", { headers: { "content-type": "text/html" } });
+  }, undefined, async () => { reads++; return providers; });
+  assert.deepEqual(await (await request(app, "/api/providers")).json(), { providers });
+  assert.equal(lookups, 0);
+  const enriched = request(app, "/api/providers?include=platform");
+  const concurrent = request(app, "/api/providers?include=platform");
+  try {
+    await lookupStarted;
+    assert.deepEqual(await (await request(app, "/api/providers")).json(), { providers });
+    assert.equal(reads, 1);
+    assert.equal(lookups, 1);
+  } finally { release(); }
+  for (const response of await Promise.all([enriched, concurrent, request(app, "/api/providers?include=platform")])) {
+    assert.deepEqual(await response.json(), { providers: [{ ...providers[0], platform: "new-api" }] });
+  }
+  assert.equal(lookups, 1);
+  assert.deepEqual(await (await request(app, "/api/providers")).json(), { providers });
+});
+
+test("refresh replaces provider metadata and an older platform lookup cannot replace its cache", async () => {
+  let reads = 0;
+  let lookups = 0;
+  let release!: () => void;
+  let started!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  const lookupStarted = new Promise<void>((resolve) => { started = resolve; });
+  const current = [{ id: "c", name: "Current", enabled: true, website: "https://current.example" }];
+  const app = createApp(config, models, async (url) => {
+    if (url === config.baseUrl + "/models") return Response.json({ data: [{ id: "c/third" }] });
+    lookups++;
+    if (url === "https://old.example/") { started(); await pending; }
+    return new Response("<head><title>New API</title></head>", { headers: { "content-type": "text/html" } });
+  }, undefined, async (_config, ids) => {
+    reads++;
+    return ids.includes("c") ? current : [{ id: "a", name: "Old", enabled: true, website: "https://old.example" }];
+  });
+  const old = request(app, "/api/providers?include=platform");
+  try {
+    await lookupStarted;
+    assert.equal((await request(app, "/api/refresh", { method: "POST" })).status, 200);
+    assert.deepEqual(await (await request(app, "/api/providers")).json(), { providers: current });
+    assert.deepEqual(await (await request(app, "/api/providers?include=platform")).json(), { providers: [{ ...current[0], platform: "new-api" }] });
+  } finally { release(); }
+  await old;
+  assert.deepEqual(await (await request(app, "/api/providers?include=platform")).json(), { providers: [{ ...current[0], platform: "new-api" }] });
+  assert.equal(reads, 2);
+  assert.equal(lookups, 2);
+});
+
 test("API rejects invalid requests before any inference and keeps JSON errors", async () => {
   let calls = 0;
   const app = createApp(config, models, async () => { calls++; return success(); });

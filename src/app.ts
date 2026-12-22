@@ -4,7 +4,7 @@ import type { MagpieConfig } from "./config.ts";
 import { findModels, loadModels, probeMany, type Fetcher, type Model } from "./core.ts";
 import { fingerprintRequestSchema, probeRequestSchema, searchOptionsSchema, type ProbeEvent } from "./contracts.ts";
 import { FingerprintError, runFingerprint } from "./fingerprint.ts";
-import { loadProviderInfo, type ProviderInfo } from "./provider-info.ts";
+import { enrichProviderPlatforms, loadProviderInfo, type ProviderInfo } from "./provider-info.ts";
 
 export type AppEnv = { Bindings: { incoming?: { socket: { localPort?: number } } } };
 
@@ -23,11 +23,12 @@ export const localOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
 };
 
-export function createApp(config: MagpieConfig, initialModels: Model[], fetcher: Fetcher = fetch, fingerprint = runFingerprint) {
+export function createApp(config: MagpieConfig, initialModels: Model[], fetcher: Fetcher = fetch, fingerprint = runFingerprint, loadProviders = loadProviderInfo) {
   const app = new Hono<AppEnv>();
   let models = initialModels.filter((model) => model.provider.toLowerCase() !== "auto");
   let busy = false;
   let providerInfo: Promise<ProviderInfo[]> | undefined;
+  let providerPlatforms: Promise<ProviderInfo[]> | undefined;
 
   app.use("*", localOnly);
   app.onError((_error, c) => c.json({ error: "请求失败；请检查 Magpie 连接" }, 500));
@@ -41,13 +42,18 @@ export function createApp(config: MagpieConfig, initialModels: Model[], fetcher:
   });
 
   app.get("/api/providers", async (c) => {
-    providerInfo ??= loadProviderInfo(config, [...new Set(models.map((model) => model.provider))], fetcher);
+    providerInfo ??= loadProviders(config, [...new Set(models.map((model) => model.provider))]);
+    if (c.req.query("include") === "platform") {
+      providerPlatforms ??= providerInfo.then((providers) => enrichProviderPlatforms(providers, fetcher));
+      return c.json({ providers: await providerPlatforms });
+    }
     return c.json({ providers: await providerInfo });
   });
 
   app.post("/api/refresh", async (c) => {
     models = (await loadModels(config, fetcher)).filter((model) => model.provider.toLowerCase() !== "auto");
     providerInfo = undefined;
+    providerPlatforms = undefined;
     return c.json({ count: models.length });
   });
 

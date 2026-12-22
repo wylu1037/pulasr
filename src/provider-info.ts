@@ -63,14 +63,17 @@ export async function detectPlatform(website: string, fetcher: Fetcher = fetch):
   finally { clearTimeout(timer); }
 }
 
-export async function loadProviderInfo(config: MagpieConfig, ids: string[], fetcher: Fetcher = fetch): Promise<ProviderInfo[]> {
+export async function loadProviderInfo(config: MagpieConfig, ids: string[]): Promise<ProviderInfo[]> {
   const gateway = new URL(config.baseUrl);
   // This is the local Magpie config, not metadata for an arbitrary remote gateway.
   if (!["localhost", "127.0.0.1", "[::1]"].includes(gateway.hostname) || gateway.port !== "3425") return [];
   let document: unknown;
   try { document = JSON.parse(await readFile(join(homedir(), ".config", "magpie", "providers.json"), "utf8")); }
   catch { return []; }
-  const providers = parseProviderInfo(document, ids);
+  return parseProviderInfo(document, ids);
+}
+
+export async function enrichProviderPlatforms(providers: ProviderInfo[], fetcher: Fetcher = fetch): Promise<ProviderInfo[]> {
   const websites = [...new Set(providers.map((provider) => provider.website).filter((value): value is string => Boolean(value)))];
   const platforms = new Map<string, Platform | undefined>();
   let next = 0;

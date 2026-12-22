@@ -1,0 +1,18 @@
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    .probe-status-label[data-probing="true"] {
+      display: inline-block;
+      color: transparent;
+      background-image: linear-gradient(100deg, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%);
+      background-size: 300% 100%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      animation: probe-text-shimmer 2.4s linear infinite;
+    }
+  }
+}
+
+@keyframes probe-text-shimmer {
+  0%, 12% { background-position: 100% 0; }
+  82%, 100% { background-position: 0% 0; }
+}

@@ -134,7 +134,8 @@ export function ProviderCard({ group, info, results, disabled, fingerprinting, o
               <span className="probe-status" ref={statusBadge}>
               <DialogTrigger render={<Button variant="outline" size="sm" />} data-tone={tone} data-waiting={status === "queued" || status === "pending"} aria-label={group.provider + "：" + resultLabel(result) + "，查看详情"}>
                 {(status === "pending" || status === "queued") && <span className="probe-status-dot" data-active={status === "pending"} aria-hidden="true" />}
-                <StatusIcon data-icon="inline-start" className={status === "pending" ? "animate-spin" : undefined} />{resultLabel(result)}
+                <StatusIcon data-icon="inline-start" className={status === "pending" ? "animate-spin" : undefined} />
+                <span className="probe-status-label" data-probing={status === "pending"}>{resultLabel(result)}</span>
               </DialogTrigger>
               </span>
               <DialogContent className="probe-result-dialog"><DialogHeader><DialogTitle>{name}</DialogTitle><DialogDescription>{selected.id}</DialogDescription></DialogHeader>
